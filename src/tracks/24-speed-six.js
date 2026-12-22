@@ -2,15 +2,18 @@
 // Speed 6, tempo 125: where every tracker song began. Four channels of melody, and an echo made by hand.
 setcpm(125/4)
 faders({ kick: 1, drums: 2.2, bass: 2.6, lead: 2.2, pads: .8, fx: 2 })
-evolve({ form: 32, harmony: 0, notes: .4, lead: .5 })
+evolve({ form: 32, harmony: 0, key: 0, notes: .4, lead: .5 })
 
 // A tracker had no echo unit. You copied the channel three rows down, turned it low, and panned it away.
 const echo = register('echo3', (pat) => stack(pat, pat.late(3/16).velocity(.42).pan(.78), pat.late(6/16).velocity(.2).pan(.22)))
 
-let chords = "<[c4,eb4,g4,bb4] [c4,d4,eb4,g4] [ab3,c4,eb4,g4] [bb3,d4,f4,g4] [c4,eb4,g4,bb4] [g3,bb3,d4,f4] [ab3,c4,eb4,g4] [[g3,c4,d4,f4] [g3,b3,d4,f4]]>"
+// Plain triads: Cm, Ab, Eb, Bb, then Cm, Ab, Fm, and the G that pulls it home.
+let chords = `<[c4,eb4,g4,c5] [c4,eb4,ab4,c5] [bb3,eb4,g4,bb4] [bb3,d4,f4,bb4]
+  [c4,eb4,g4,c5] [c4,eb4,ab4,c5] [c4,f4,ab4,c5] [b3,d4,g4,b4]>`
 
-lead: note(`<[g5@3 c6@3 bb5 g5] [f5@3 d5@3 eb5@2] [eb5@3 g5@3 c6@2] [d6@3 bb5@3 f5@2]
-  [eb6@3 d6@3 bb5 c6] [bb5@3 g5@3 d5@2] [c6@2 bb5 ab5@2 g5 eb5@2] [f5@3 g5 b5@2 d6@2]>`)
+// The echo rings into the next bar, so each phrase ends on a note that fits both chords.
+lead: note(`<[g5@3 c6@3 eb6@2] [c6@3 ab5@2 eb5@3] [g5@3 eb5@2 bb5@3] [d6@3 f5@2 bb5@3]
+  [eb6@3 g5@2 c6@3] [ab5@3 eb6@2 c6@3] [c6@3 ab5@2 f5@3] [b5@3 d6@2 g5@3]>`)
   .s("supersaw").unison(3).detune(.12).spread(.4)
   .penv(-2).pattack(.03).vib("5.5:.18").attack(.006).decay(.25).sustain(.55).release(.12)
   .lpf(slider(5200, 900, 9000)).lpq(1).gain(.5).echo3().room(.25)
@@ -25,7 +28,7 @@ fx: stack(
     .mask("[1 0 0 1 0 0 1 0]").mask("<0!15 1 0!15 1>").gain(.2)
 ).delay(.25).delaysync(3/16).delayfeedback(.35).orbit(6)
 
-bass: note("<c2 c2 ab1 bb1 c2 g1 ab1 g1>").struct("x*16").add(note("[0 0 12 0 0 12 0 12 0 0 12 0 12 0 7 12]"))
+bass: note("<c2 ab1 eb2 bb1 c2 ab1 f1 g1>").struct("x*16").add(note("[0 0 12 0 0 12 0 12 0 0 12 0 12 0 7 12]"))
   .s("sawtooth").lpf(slider(620, 150, 2600)).lpenv(2.4).lpdecay(.09).lpsustain(.1).lpq(5).ftype("ladder")
   .decay(.12).sustain(.3).release(.03).gain("[.9 .62 .8 .62]*4").mask("<0!4 1!20 0!4 1!4>").orbit(3)
 

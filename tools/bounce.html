@@ -2,6 +2,7 @@
 <script type="module">
 // Renders one track faster than real time and reports levels.
 // Development only: /tools/bounce.html?track=<id>&cycles=24&seed=7&drift=0.6
+// Add &solo=4 to render one stem alone, by number from 1 to 6.
 import { getAudioContext, setAudioContext, setSuperdoughAudioController, getSuperdoughAudioController, initAudio, superdough } from '@strudel/webaudio';
 import { repl } from '@strudel/core';
 import { transpiler } from '@strudel/transpiler';
@@ -21,7 +22,7 @@ if (!track) {
     const id = queue.shift();
     if (!id) return;
     const f = document.createElement('iframe');
-    f.src = `?track=${id}&from=${from}&cycles=${cycles}&seed=${q.get("seed") ?? 1}&drift=${q.get("drift") ?? 0}`;
+    f.src = `?track=${id}&from=${from}&cycles=${cycles}&seed=${q.get("seed") ?? 1}&drift=${q.get("drift") ?? 0}${q.get("solo") ? `&solo=${q.get("solo")}` : ""}`;
     document.body.append(f);
     await new Promise((done) => addEventListener('message', function h(e) {
       if (e.source !== f.contentWindow) return;
@@ -80,7 +81,7 @@ async function bounce() {
   let voices = 0;
   const step = 1;
   const schedule = async (c) => {
-    const haps = pattern.queryArc(from + c, from + c + step).filter((h) => h.hasOnset()).sort((a, b) => a.whole.begin - b.whole.begin);
+    const haps = pattern.queryArc(from + c, from + c + step).filter((h) => h.hasOnset() && (!q.get('solo') || (h.value.orbit ?? 1) === Number(q.get('solo')))).sort((a, b) => a.whole.begin - b.whole.begin);
     for (const h of haps) {
       voices++;
       h.ensureObjectValue();

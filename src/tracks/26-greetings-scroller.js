@@ -2,14 +2,14 @@
 // The part where the names roll by. Warm sevenths, a bass that won't sit still, and nowhere left to be.
 setcpm(116/4)
 faders({ kick: 1.4, drums: 2, bass: 1.9, lead: 2.6, pads: .9, fx: 1.5 })
-evolve({ form: 32, harmony: 0, notes: .5, lead: .6 })
+evolve({ form: 32, harmony: 0, key: 0, notes: .5, lead: .6 })
 
-// F major. Bars 2, 4, and 6 lean on a chord from next door, and each one falls into the bar after it.
-let chords = `<[a3,c4,e4,g4] [[g3,bb3,d4,e4] [g3,bb3,c#4,e4]] [f3,a3,c4,e4] [[g3,bb3,c4,eb4] [a3,c4,eb4,g4]]
-  [f3,a3,c4,d4] [[g3,a3,c4,e4] [f#3,a3,c4,e4]] [f3,a3,bb3,d4] [f3,a3,bb3,d4]>`
+// F major, one chord to a bar: Bbmaj7, C7, Am7, Dm7, then Gm7, C7, Fmaj9, and the F7 that leads back.
+let chords = `<[a3,d4,f4,a4] [bb3,c4,e4,g4] [a3,c4,e4,g4] [a3,c4,d4,f4]
+  [bb3,d4,f4,g4] [bb3,c4,e4,g4] [a3,c4,e4,g4] [a3,c4,eb4,f4]>`
 
-lead: note(`<[a5@3 c6@3 g5@2] [bb5@2 g5@2 c#6@3 e5] [f5@3 a5@3 e6@2] [eb6@2 d6 c6 a5@3 g5]
-  [d6@3 f5@3 c6@2] [c6@2 a5@2 f#5@3 a5] [bb5@3 d6@3 a5@2] [g5@2 a5 bb5 d6@2 ~@2]>`)
+lead: note(`<[f5@3 a5@3 d6@2] [e6@3 d6 c6@2 g5@2] [c6@3 e6@3 c6@2] [d6@2 c6 a5 f5@4]
+  [g5@3 bb5@3 d6@2] [c6@2 bb5 g5 e5@4] [a5@3 g5 a5@2 c6@2] [eb6@3 c6@3 a5@2]>`)
   .s("pulse").pw(.3).penv(-1).pattack(.02).vib("5:.15").superimpose(x => x.add(note(.1)).pan(.7))
   .attack(.006).decay(.3).sustain(.5).release(.18).lpf(slider(4200, 800, 8000))
   .delay(.35).delaysync(3/16).delayfeedback(.4).room(.35).gain(.42).mask("<0!8 1!24>").orbit(4)
@@ -22,7 +22,7 @@ fx: stack(
     .lpf(drift(12).range(1600, 5600)).gain("[.26 .14 .2 .14]*4").pan(sine.slow(3).range(.25, .75)).mask("<0!16 1!16>")
 ).delay(.25).delaysync(3/16).delayfeedback(.4).room(.3).orbit(6)
 
-bass: note("<f1 [e1 a1] d2 [c2 f1] bb1 [a1 d2] g1 c2>").struct("<[x ~ ~ x ~ ~ x x ~ x ~ x x ~ x ~] [x ~ ~ x ~ x ~ x x ~ ~ x ~ x x x]>")
+bass: note("<bb1 c2 a1 d2 g1 c2 f1 [f1 a1]>").struct("<[x ~ ~ x ~ ~ x x ~ x ~ x x ~ x ~] [x ~ ~ x ~ x ~ x x ~ ~ x ~ x x x]>")
   .add(note("[0 0 0 12 0 12 0 12 0 12 0 0 12 0 12 0]"))
   .s("square").lpf(700).lpenv(2.2).lpdecay(.09).lpq(3).decay(.14).sustain(.3).release(.04)
   .gain(.85).mask("<0!4 1!20 0!4 1!4>").orbit(3)

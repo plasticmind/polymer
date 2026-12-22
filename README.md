@@ -159,7 +159,7 @@ To ship a track with the lab, create a file such as `src/tracks/40-my-track.js`.
 // Track name / style / tempo
 ```
 
-To check levels, open <http://localhost:5188/tools/bounce.html?track=my-track&from=16&cycles=8>.
+To check levels, open <http://localhost:5188/tools/bounce.html?track=my-track&from=16&cycles=8>. To render one stem alone, add `&solo=4`, with a stem number from 1 to 6.
 The page renders the track silently and reports loudness, peaks, stem levels, and missing sounds.
 
 ## Read a tracker module
@@ -225,8 +225,7 @@ Inside a sketch, `a` holds the audio features, `music` holds the clock and event
 - Joshua Davis (Praystation), for generative design in sync with music, and for HYPE Framework.
 - The [Strudel](https://codeberg.org/uzu/strudel) and [TidalCycles](https://tidalcycles.org) projects.
 
-
-The other tracks and the panels are original, with three exceptions. *Day of wrath* is built on a public-domain tune: the theme of Elgar's *Enigma Variations* (1899). *Pipe dream* is built on Bach's Toccata and Fugue in D minor. *Perpetual machine* is built on the Toccata from Ravel's *Le Tombeau de Couperin* (1917). This project isn't affiliated with the people who inspired it.
+The tracks and panels here are original, with three exceptions. *Day of wrath* is built on a public-domain tune: the theme of Elgar's *Enigma Variations* (1899). *Pipe dream* is built on Bach's Toccata and Fugue in D minor. *Perpetual machine* is built on the Toccata from Ravel's *Le Tombeau de Couperin* (1917). This project isn't affiliated with the people who inspired it.
 
 Most of the drawings are original. These come from Wikimedia Commons:
 

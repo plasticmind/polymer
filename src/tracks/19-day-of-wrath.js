@@ -2,9 +2,9 @@
 // Elgar's Enigma theme (1899), at half speed, growing from strings alone to a full anthem.
 // Bars 1 to 16: strings. 17 to 32: the beat arrives, and low cellos take the tune. 33 to 48: the anthem.
 setcpm(140/4)
-faders({ kick: 0.86, drums: 2.3, bass: 1.7, lead: 1.1, pads: 1.9, fx: 0.64 })
+faders({ kick: 0.86, drums: 2.3, bass: 1.7, lead: 1.4, pads: 1.9, fx: 0.64 })
 // Each pass is 48 bars. Drift may change the key and the players, and it leaves the tune alone.
-evolve({ form: 48, harmony: 0, notes: 0, lead: .3 })
+evolve({ form: 48, harmony: 0, notes: 0, lead: .3, echo: 0, chorus: 0 })
 
 // Each breath comes on the downbeat, then the line sighs. The big drops are sevenths.
 // The last three bars start the tune again, as an echo that leads into the next section.
@@ -14,15 +14,17 @@ const chords = note("<[d3,a3,d4] [e3,bb3,d4] [f3,a3,d4] [a2,g3,c#4] [d3,f3,a3] [
 const roots = note("<d2 e2 f2 a1 d2 bb1 a1 bb1 g1 a1 bb1 a1 d2 bb1 g1 a1>")
 
 lead: stack(
-  // Violins: alone at first, then in octaves for the anthem.
-  theme.add(note("<0!32 [0,12]!16>")).s("supersaw").unison(5).detune(.12).spread(.6)
-    .attack("<.14!16 .03!32>").release(.4).vib(5).vibmod(.1)
-    .lpf("<900!4 1200!4 1600!4 2200!4 5200!32>").gain("<.46!4 .54!4 .62!4 .75!4 .9!32>")
+  // Violins: alone at first, then over the full anthem.
+  theme.s("supersaw").unison(5).detune(.24).spread(.6)
+    .attack("<.14!16 .05!32>").release(.22).vib(4.5).vibmod(.07)
+    .lpf("<900!4 1150!4 1450!4 1800!4 2600!32>").gain("<.46!4 .54!4 .62!4 .75!4 1!32>")
     .mask("<1!16 0!16 1!16>"),
+  // A soft octave on top of the anthem, for air.
+  theme.add(note(12)).s("triangle").attack(.08).release(.15).lpf(2400).gain(.22).mask("<0!32 1!16>"),
   // Cellos: the same tune an octave down. The violins join them halfway.
   theme.add(note("<-12!24 [-12,0]!24>")).s("sawtooth").attack(.05).release(.3).vib(5).vibmod(.1)
-    .lpf("<700!16 900!4 1300!4 1900!4 3000!20>").gain("<.3!20 .36!4 .43!4 .52!20>").mask("<0!16 1!16 0!16>")
-).room(.9).roomsize(9).orbit(4)
+    .lpf("<700!16 900!4 1200!4 1600!4 2000!20>").gain("<.3!20 .36!4 .43!4 .52!20>").mask("<0!16 1!16 0!16>")
+).room(.35).roomsize(3.5).roomlp(3500).orbit(4)
 
 pads: stack(
   chords.s("supersaw").unison(5).detune(.18).attack(.2).release(.5)
