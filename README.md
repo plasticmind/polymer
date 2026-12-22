@@ -222,6 +222,7 @@ Inside a sketch, `a` holds the audio features, `music` holds the clock and event
 
 - [Switch Angel](https://www.youtube.com/@Switch-Angel), for showing how far live-coded Strudel can go.
 - Future Crew and Purple Motion, for the demoscene sound behind *Speed six*, *Rotozoom*, *Greetings scroller*, and *Soft landing*.
+- Vangelis, for the calm behind *Shallow water*.
 - Joshua Davis (Praystation), for generative design in sync with music, and for HYPE Framework.
 - The [Strudel](https://codeberg.org/uzu/strudel) and [TidalCycles](https://tidalcycles.org) projects.
 
