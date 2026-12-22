@@ -63,7 +63,7 @@ async function bounce() {
   setAudioContext(ac);
   const Controller = getSuperdoughAudioController().constructor;
   const controller = setSuperdoughAudioController(new Controller(ac));
-  await initAudio({ maxPolyphony: 96 });
+  await initAudio({ maxPolyphony: 192 });
   const { destinationGain } = controller.output;
   destinationGain.disconnect();
   const out = new ChannelMergerNode(ac, { numberOfInputs: 8 });

@@ -11,12 +11,15 @@ import { clamp } from '../rng.js';
 import { registerAmp, registerKit } from './kit.js';
 import { Endless } from './endless.js';
 import { buildDrumBus, buildMaster, masterSettings } from './master.js';
+import { installRoom } from './room.js';
 import { midiOf, STEMS } from './stems.js';
 
 const {
   getAudioContext, setAudioContext, getSuperdoughAudioController, initAudio, registerSynthSounds, registerZZFXSounds,
   samples, soundMap, webaudioOutput, getSampleBuffer,
 } = webaudio;
+
+installRoom();
 
 export { STEMS };
 /** The color role that stands for each stem on the wall, in the dock, and in the logo. */
@@ -93,8 +96,8 @@ export class Engine {
   unlock() {
     // Without this, the silent switch on an iPhone mutes the music.
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    // A larger buffer rides out the moments when a phone is busy. The wall already allows for the delay.
-    if (!this.ac && !this.unlocked && this.light) setAudioContext(new AudioContext({ latencyHint: 'playback' }));
+    // A larger buffer rides out the moments when the device is busy. The wall already allows for the delay.
+    if (!this.ac && !this.unlocked) setAudioContext(new AudioContext({ latencyHint: 'playback' }));
     this.unlocked = true;
     const ac = getAudioContext();
     if (ac.state !== 'running') ac.resume().catch(() => {});
@@ -104,7 +107,8 @@ export class Engine {
   async start() {
     const ac = getAudioContext();
     if (this.ac !== ac) {
-      await initAudio({ maxPolyphony: this.light ? 64 : 96 });
+      // Past this limit, superdough cuts the note that started first, which is often a held pad. The fullest track uses about 115.
+      await initAudio({ maxPolyphony: this.light ? 128 : 192 });
       this.connect(ac);
     }
     // Outside a tap, resume() can wait forever.
