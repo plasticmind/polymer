@@ -224,7 +224,8 @@ export class Engine {
       color: v.color,
       ink: v.ink,
     });
-    return webaudioOutput(this.light ? hap.withValue(lighten) : hap, t, cps);
+    // The synth writes the bank into the value it gets, and two hits can share one value, so each hit takes a copy.
+    return webaudioOutput(hap.withValue(this.light ? lighten : (value) => ({ ...value })), t, cps);
   };
 
   /** Read analysis and return the events that became audible since the last frame. */
