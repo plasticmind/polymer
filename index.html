@@ -64,7 +64,7 @@
     </div>
     <div id="player" role="group" aria-label="Music">
       <div class="now">
-        <button id="play" type="button" class="primary" title="Play or stop (Space)" disabled>Loading</button>
+        <button id="play" type="button" class="primary" title="Play or stop (Space)" aria-label="Loading" disabled></button>
         <button id="track"></button>
         <label title="Beats per minute. This edits setcpm() in the track.">BPM <input id="bpm" type="number" min="20" max="300" step="1"></label>
         <button id="edit" type="button" aria-expanded="false" aria-controls="dock">Edit</button>
@@ -125,7 +125,7 @@
     <p>Everything on the wall reads the music. Panels use the live spectrum, the six stems, or the events that Strudel schedules. Each stem keeps one color everywhere: on the wall, on its mute button, and in the logo.</p>
     <dl>
       <dt>Music</dt><dd>The player stays at the top of the dock. In the track menu, select a play button to listen to a track, or press the Right arrow key and move with Up and Down. Press Enter to keep a track, or Esc to go back to the one you had.</dd>
-      <dt>On a phone</dt><dd>The wall shows one panel at a time. Swipe for the next one, and tap to hide the controls or bring them back. The music also changes the panel every few bars, unless you pin it. Select a panel's name for its settings, and select Edit for the code. The rest is under Menu. On a tablet, tap a panel to fill the wall, and hold it for a moment to drag it.</dd>
+      <dt>On a phone</dt><dd>The wall shows one panel at a time. Swipe for the next one, and tap to hide the controls or bring them back. The music also changes the panel every few bars, unless you pin it. Select a panel's name for its settings, and select Edit for the code. The X closes them. The rest is under Menu. On a tablet, tap a panel to fill the wall, and hold it for a moment to drag it.</dd>
       <dt>Track</dt><dd>Strudel code. New and Duplicate make tracks of your own, saved in this browser. The first line of the code is the track's name. Press Cmd+Enter or Ctrl+Enter to run your change without stopping the music. Drag the sliders in the code.</dd>
       <dt>Panel</dt><dd>Click a panel on the wall to open its sketch, then edit it and run it. Open the panel menu to scroll through all of them, live on the wall. Drag the preview onto the wall to add it. Drag a panel to move it, or drag its edge to resize it. Panels that you place are pinned, so they stay. Press P over a panel to pin or unpin it. Double-click a panel to fill the wall. Large preview does the same for the panel you are working on, even when it is not on the wall.</dd>
       <dt>Drift</dt><dd>A track plays as written, and then slowly changes: new keys, chords, notes, and players, with reverb, echo, filters, chorus, a second voice, and bridges. The seed decides every change, so the same track and seed always give the same performance. Set Drift to zero to loop the code exactly.</dd>

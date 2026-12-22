@@ -123,7 +123,7 @@ const mirror = new StrudelMirror({
   beforeEval: () => { if (!/\bfaders\s*\(/.test(mirror.code)) engine.setFaders({}); },
   onToggle: (on) => {
     wall.music.playing = on;
-    $('play').textContent = on ? 'Stop' : 'Play';
+    $('play').ariaLabel = on ? 'Stop' : 'Play'; // the style sheet draws the triangle and the square
     $('play').classList.toggle('on', on);
     listTracks();
     lighting = on; // Strudel starts and stops the highlights with the music
@@ -262,7 +262,7 @@ const trackPicker = createPicker($('track'), {
   hint: () => (touch.matches ? (home ? `Tap outside to keep this track, or tap ${trackLib.get(home.id)?.name} to go back.` : 'Tap a play button to listen first.')
     : home ? `Press Enter to keep this track, or Esc to go back to ${trackLib.get(home.id)?.name}.` : 'To listen, select a play button or press the Right arrow key.'),
   groups: () => groupItems(trackLib.items().map((t) => ({
-    ...t, tag: [trackStyle(t.code), trackTempo(t.code)].filter(Boolean).join(', '), note: noteOf(t.code, 1),
+    ...t, under: sentence(trackStyle(t.code)), tag: [trackStyle(t.code), trackTempo(t.code)].filter(Boolean).join(', '), note: noteOf(t.code, 1),
   })), TRACK_KINDS, (t) => trackKind(trackStyle(t.code))),
   value: () => home?.id ?? current.id,
   showing: () => current.id,
@@ -386,7 +386,7 @@ function paintTools() {
     el.disabled = !item.own && !item.edited && code === item.code;
   };
   discard($('track-discard'), current, mirror.code);
-  const now = isPlaying() ? `Bar ${wall.music.bar + 1}: ${endless.describe(wall.music.cycle)}` : sentence(trackStyle(codeSeen)) || 'Stopped';
+  const now = isPlaying() ? `Bar ${wall.music.bar + 1}: ${endless.describe(wall.music.cycle)}` : 'Stopped';
   if ($('drift-now').textContent !== now) $('drift-now').textContent = now;
   if (panelItem) discard($('panel-discard'), panelItem, panelEditor.code);
   // Run stands out only when the code has changes that you can't hear or see yet.
@@ -396,7 +396,7 @@ function paintTools() {
     $('run').textContent = edited ? 'Run changes' : 'Run';
   }
 }
-const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+function sentence(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
 
 function applyPalette(name) {
   const gradient = shelf.list.find((g) => g.name === name);
@@ -628,7 +628,8 @@ tabs.forEach((t, i) => {
 // --- the sheet and the menu on a phone
 function setSheet(open) {
   document.body.classList.toggle('sheet', open);
-  $('edit').textContent = open ? 'Close' : 'Edit';
+  $('edit').textContent = open ? '' : 'Edit'; // the style sheet draws the X
+  $('edit').ariaLabel = open ? 'Close the editors' : null;
   $('edit').setAttribute('aria-expanded', open);
   if (open) {
     if (wall.solo && !$('panel').hidden && wall.panels[0]) editPanel(wall.panels[0].id);
@@ -1003,7 +1004,7 @@ await Promise.all([document.fonts.load('300 24px Rajdhani'), document.fonts.load
 applyPalette(params.get('palette') ?? store.get('palette') ?? palettes[0].name);
 loadTrack(params.get('track') ?? store.get('last') ?? tracks[0].id, { play: false, save: false });
 // The page shows before this code arrives, so Play waits until a tap can do something.
-$('play').textContent = 'Play';
+$('play').ariaLabel = 'Play';
 $('play').disabled = false;
 adapt();
 requestAnimationFrame(frame);

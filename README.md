@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5188> and press **Play**. The drum samples load from the web the first time.
+Open <http://localhost:5188> and select the play button (the triangle). The drum samples load from the web the first time.
 Without a connection, a synthesized drum kit takes their place.
 
 | Command | Result |
@@ -32,7 +32,7 @@ The player stays at the top of the dock, whichever tab is open.
 
 | Do this | To get this |
 | --- | --- |
-| Select **Play**, or press Space | Play or stop the track that the player names. |
+| Select the triangle or the square, or press Space | Play or stop the track that the player names. |
 | Open the track menu | Search tracks by name, style, or sound. |
 | Select the play button on a track in the menu, or press the Right arrow key | Listen to that track from its first full phrase. The Up and Down arrow keys then play each track that you reach. |
 | Press Enter, or click a track's name | Keep that track. |
@@ -103,7 +103,7 @@ To say how a track may change, add `evolve()` to its code. See [Words added to S
 
 ### On a phone
 
-The wall shows one panel at a time. Swipe for the next one, and tap to hide the controls or bring them back. The music also changes the panel every few bars, unless you pin it. Select **Edit** for the code, and select **Menu** for everything else. A tablet shows the whole grid.
+The wall shows one panel at a time. Swipe for the next one, and tap to hide the controls or bring them back. The music also changes the panel every few bars, unless you pin it. Select **Edit** for the code, and the X to close it. Select **Menu** for everything else. A tablet shows the whole grid.
 
 On an iPhone, the music plays even when the silent switch is on. The screen stays on while the music plays, because a locked phone stops the sound.
 

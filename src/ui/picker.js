@@ -87,8 +87,11 @@ export function createPicker(button, {
     const item = groups().flatMap((g) => g.items).find((x) => x.id === showing());
     button.replaceChildren();
     if (item?.art) { const art = span('art', ''); art.style.background = item.art; button.append(art); }
-    button.append(span('name', item?.name ?? ''));
-    button.setAttribute('aria-label', `${label}: ${item?.name ?? 'none'}`);
+    const words = span('words', '');
+    words.append(span('name', item?.name ?? ''));
+    if (item?.under) words.append(span('under', item.under));
+    button.append(words);
+    button.setAttribute('aria-label', `${label}: ${[item?.name ?? 'none', item?.under].filter(Boolean).join(', ')}`);
     if (isOpen()) mark();
   }
 
