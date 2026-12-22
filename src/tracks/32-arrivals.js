@@ -1,8 +1,8 @@
 // Arrivals / cinematic minimal / 96 bpm
 // A station at the hour when the light comes in low. Everyone is hurrying, and one person has stopped to look up.
-// 1 to 8: a piano. 9 to 16: strings, and a pulse you feel more than hear. 17 to 32: the crowd. 33 to 40: the light. 41 to 56: all of it. 57 to 64: the piano again.
+// 1 to 8: a piano. 9 to 16: strings, and a pulse you feel more than hear. 17 to 31: the crowd. 32: a held breath. 33 to 40: the light. 41 to 56: all of it. 57 to 64: the piano again.
 setcpm(96/4)
-faders({ kick: 1.1, drums: 3, bass: .85, lead: 1.05, pads: .9, fx: 2.8 })
+faders({ kick: 1.15, drums: 1.35, bass: .85, lead: 1.05, pads: 1.7, fx: 2.6 })
 evolve({ harmony: 0, notes: 0, thin: .3, lead: .3 })
 
 const piano = (x) => x.s("triangle").fm(1.6).fmh(1).fmdecay(.12).fmsustain(.08).attack(.003).decay(.5).sustain(.1).release(.3)
@@ -26,18 +26,24 @@ lead: stack(
 ).delay(.28).delaysync(3/16).delayfeedback(.42).room(.6).roomsize(5).orbit(4)
 
 pads: stack(
-  // Strings that lean into the end of every bar.
-  note(chords).s("supersaw").unison(4).detune("<.14!16 .2!16 .3!8 .24!16 .16!8>").spread(1).attack(.7).release(.9).hpf(170)
-    .lpf("<450!8 600!4 800!4 1000!8 1300!8 2000!4 2600!4 1900!8 2600!8 1200!4 600!4>".mul(sine.slow(7).range(.85, 1.2))).lpattack(.8).lpenv(.8).gain("<.08!4 .14!4 .22!4 .28!4 .32!8 .36!8 .46!8 .4!16 .3!4 .18!4>"),
+  // Strings that lean into the end of every bar. A little drive gives them teeth, and a phaser turns slowly inside them.
+  note(chords).s("supersaw").unison(3).detune("<.14!16 .22!16 .3!8 .26!16 .16!8>").spread(1).attack("<.7!16 .35!16 .8!8 .12!16 .7!8>").decay(.6).sustain(.75).release(.6).hpf(170)
+    .distort("<0!16 .5!16 .3!8 .9!16 .2!8>:.5").phaser("<.12!16 .2!16 .1!8 .3!16 .12!8>").phaserdepth("<.2!16 .45!16 .6!8 .55!16 .3!8>")
+    .lpf("<400!8 600!4 850!4 1100!8 1600!7 700 1800!4 3000!4 2600!8 3600!8 1200!4 550!4>".mul(sine.slow(7).range(.8, 1.25))).lpattack(.6).lpenv(1.2).lpq("<1!16 2!16 3!8 2.5!16 1!8>")
+    .gain("<.05!4 .08!4 .13!4 .16!4 .2!4 .24!4 .3!7 .12 .22!4 .34!4 .46!16 .22!4 .1!4>"),
+  // The bows dig in: short, hard strokes in threes and twos that push against the drums.
+  note(chords).struct("<[x ~ ~ x ~ ~ x ~ x ~ ~ x ~ ~ x x] [x ~ ~ x ~ ~ x ~ ~ x ~ x x ~ x ~]>").s("supersaw").unison(2).detune(.18).spread(.9).attack(.006).decay(.13).sustain(.12).release(.07).hpf(260)
+    .lpf("<0!16 700!4 1000!4 1500!4 2000!3 500 0!8 2200!4 2800!4 3400!4 4200!4 1200!4 0!4>").lpenv(2).lpdecay(.1).lpq(2).distort("<.4!32 1!32>:.5")
+    .gain("[.4 .3 .3 .36]*4").velocity("<0!16 .25!4 .4!4 .5!4 .65!3 .2 0!8 .9!4 1!12 .35!4 0!4>").pan(sway(3, "<.2!32 .4!32>")).mask("<0!16 1!16 0!8 1!20 0!4>"),
   // High strings for the light.
-  note(chords).arp("[1,2,3]").add(note(12)).s("supersaw").unison(3).detune(.28).spread(1).attack(.9).release(1.1).lpf(perlin.range(1800, 4200).slow(5)).pan(sway(7, .25))
-    .gain("<0!24 .05!4 .09!4 .16!4 .22!4 .14!8 .22!8 .12!4 .05!4>").mask("<0!24 1!40>")
-).room(.75).roomsize(6).orbit(5)
+  note(chords).arp("[1,2,3]").add(note(12)).s("supersaw").unison(2).detune(.28).spread(1).attack(.9).release(.8).lpf(perlin.range(1800, 4600).slow(5)).pan(sway(7, .25))
+    .gain("<0!24 .06!4 .1!4 .16!4 .26!4 .14!8 .24!8 .12!4 .04!4>").mask("<0!24 1!40>")
+).delay("<.1!16 .22!16 .4!8 .25!16 .2!8>").delaysync(3/16).delayfeedback(.4).room("<.7!16 .5!16 .8!8 .5!16 .75!8>").roomsize(6).orbit(5)
 
 bass: stack(
-  note(roots).s("sine").attack(.08).release(.5).gain("<0!8 .3!4 .42!4 .5!40 .4!4 .2!4>").mask("<0!8 1!56>"),
+  note(roots).s("sine").attack(.08).release(.5).gain("<0!8 .24!4 .3!4 .36!15 .15 .3!8 .5!16 .36!4 .18!4>").mask("<0!8 1!56>"),
   // The pulse: eighth notes on a muted string.
-  note(roots).struct("x*8").add(note("12")).s("sawtooth").lpf("<200!12 260!4 340!8 460!8 300!8 560!8 700!8 380!4 220!4>").lpenv(1.4).lpdecay(.09).decay(.13).sustain(.15).release(.06).gain("[.5 .34 .4 .34]*2").velocity("<0!8 .4!4 .7!4 1!16 .6!8 1!16 .6!4 .3!4>").mask("<0!8 1!56>")
+  note(roots).struct("x*8").add(note("12")).s("sawtooth").lpf("<200!12 260!4 340!8 460!8 300!8 560!8 700!8 380!4 220!4>").lpenv(1.4).lpdecay(.09).decay(.13).sustain(.15).release(.06).gain("[.5 .34 .4 .34]*2").velocity("<0!8 .3!4 .45!4 .55!8 .7!7 .2 .4!8 1!16 .5!4 .25!4>").mask("<0!8 1!56>")
 ).orbit(3)
 
 fx: stack(
@@ -45,15 +51,32 @@ fx: stack(
   note(chords).arp("<[0 1 2 3 1 2 3 2]*2!8 [3 2 1 2 0 2 1 3]*2!8>").add(note("<12 12 24 12>")).s("triangle").attack(.003).decay(.09).sustain(0).release(.04).lpf(perlin.fast(2).range(1500, 5000))
     .gain("[.4 .22 .3 .22]*4").velocity("<0!16 .35!4 .55!4 .75!8 .35!8 .8!8 1!8 .5!4 .2!4>").pan(perlin.fast(4).range(.05, .95)).mask("<0!16 1!48>"),
   // Dust in the light.
-  s("pink").attack(1.2).release(1.4).lpf(perlin.range(700, 2400).slow(3)).gain("<.05!32 .09!8 .05!24>").pan("<.3 .7>")
+  s("pink").attack(1.2).release(1.4).lpf(perlin.range(700, 2400).slow(3)).gain("<.05!32 .09!8 .05!24>").pan("<.3 .7>"),
+  // A breath in before each new part.
+  s("pink").struct("x*16").hpf(saw.rangex(500, 5000).slow(2)).decay(.12).sustain(0).gain(saw.range(0, .3).slow(2)).pan(sway(2, .4)).mask("<0!14 1!2 0!14 1!2 0!6 1!2 0!24>")
 ).delay(.4).delaysync(3/16).delayfeedback(.5).room(.55).roomsize(4).orbit(6)
 
-kick: s("<[bd ~ bd ~]!3 [bd ~ bd [~ bd]]>").bank("LinnDrum").lpf("<140!8 160!4 240!4 500!4 1100!4 2400!8 500!2 260!2 180!4 3500!16 1200!2 500!2 240!2 150!2>").attack(.004)
-  .gain("<0!8 .25!4 .4!4 .6!4 .75!4 .9!8 .55!2 .4!2 .3!4 1!16 .75!2 .5!2 .32!2 .16!2>").mask("<0!8 1!56>")
-  .pump("3:5", "<0!8 .15!8 .3!8 .4!8 .2!8 .45!16 .25!4 .1!4>").duckattack(.3).orbit(1)
+// A deep drum in threes and twos, a heartbeat that learns to run. The strings duck under every hit.
+kick: stack(
+  s("<[bd ~ ~ bd ~ ~ bd ~]!3 [bd ~ ~ bd ~ bd bd ~]>").bank("RolandTR909").distort("<0!16 .4!16 0!8 .8!16 0!8>:.6"),
+  s("<[bd ~ ~ ~ ~ ~ bd ~]!3 [bd ~ ~ ~ ~ bd ~ ~]>").bank("RolandTR808").decay(.35).velocity(.55)
+).lpf("<120!8 150!4 220!4 500!4 1100!4 2600!4 4500!3 300 160!4 220!2 500 1200 6000!16 1200!2 500!2 240!2 150!2>")
+  .gain("<0!8 .18!4 .26!4 .38!4 .48!4 .62!7 .2 .18!4 .3!2 .45 .6 1!16 .7!2 .48!2 .3!2 .14!2>").mask("<0!8 1!56>")
+  .pump("3:5:6", "<0!8 .15!8 .4!4 .55!4 .65!7 .2 .15!8 .8!16 .35!4 .1!4>").duckattack(.24).orbit(1)
 
 hats: stack(
-  s("sh*16").bank("RolandTR808").gain("[.3 .14 .22 .16]*4").velocity("<0!12 .3!4 .5!4 .8!12 .4!2 .2!2 0!2 .3!2 1!16 .6!2 .4!2 .2!2 0!2>").pan(sway(2, .25)).mask("<0!12 1!24 0!2 1!24 0!2>"),
-  s("<[~ ~ ~ rim ~ ~ rim ~] [~ ~ rim ~ ~ rim ~ ~]>").bank("LinnDrum").gain(.24).velocity("<0!16 .4!4 .7!4 1!8 .3!4 0!4 1!16 .5!4 0!4>").pan(.35).mask("<0!16 1!20 0!4 1!20 0!4>"),
-  s("~ sd ~ sd").bank("LinnDrum").lpf("<1200!24 2200!8 0!8 3500!16 1200!8>").gain("<0!20 .1!4 .2!4 .26!4 0!8 .32!16 .18!2 .1!2 0!4>").mask("<0!20 1!12 0!8 1!20 0!4>")
-).room(.3).roomsize(2.5).orbit(2)
+  // The snare: wood, skin, and a slap of hands, struck together. It cracks in the hall, and quiet strokes answer it.
+  stack(
+    s("~ sd:1 ~ sd:1").bank("RolandTR909").decay(.2).sustain(0).hpf(170).gain(.55),
+    s("~ cp ~ cp").bank("RolandTR909").late(.004).hpf(700).gain("<.12!40 .34!24>"),
+    s("~ rim ~ rim").bank("LinnDrum").gain(.3)
+  ).lpf("<1200!20 2200!4 5000!8 0!8 9000!16 2500!4 900!4>").velocity("<0!20 .4!2 .6!2 .85!7 0 0!8 1!16 .5!2 .25!2 0!4>").mask("<0!20 1!11 0!9 1!20 0!4>").room("<.35!40 .55!24>"),
+  s("<[~ ~ ~ ~ ~ ~ ~ sd ~ sd ~ ~ ~ ~ ~ ~]!3 [~ ~ ~ ~ ~ ~ ~ sd ~ sd ~ ~ ~ ~ sd*2 sd]>").bank("RolandTR909").swingBy(.1, 8).decay(.07).sustain(0).hpf(300).lpf(3800).gain(.13).velocity(hand).mask("<0!24 1!7 0!9 1!16 0!8>").room(.2),
+  // The hats: a tick with a human wrist behind it. Strokes get longer and shorter, and a burst turns every second bar around.
+  s("<[hh:0 hh:1 hh:2 hh:1]*4 [[hh:0 hh:1 hh:2 hh:1]*3 [hh:0 [hh:1 hh:2 hh:1] hh:2 hh:1]]>").bank("RolandTR909").swingBy(.1, 8).hpf(5000).lpf("<6000!16 8000!8 11000!8 7000!8 14000!16 8000!8>")
+    .decay("[.045 .015 .03 .06 .02 .015 .05 .02]*2").sustain(0).gain("[.34 .08 .2 .3 .1 .1 .32 .12]*2").velocity("<0!12 .2!4 .45!4 .65!4 .9!7 .3 0!4 .3!2 .55!2 1!16 .6!2 .4!2 .2!2 0!2>".mul(hand)).pan(perlin.range(.35, .65).fast(2)).mask("<0!12 1!20 0!4 1!26 0!2>").room(.06),
+  s("<[~ ~ ~ ~ ~ ~ oh ~] [~ ~ oh ~ ~ ~ oh ~]>").bank("RolandTR909").hpf(4000).lpf(10000).decay("<.14!40 .22!24>").sustain(0).gain(.18).velocity("<0!24 .5!4 .8!3 0!9 1!16 .4!4 0!4>").pan(.62).mask("<0!24 1!7 0!9 1!20 0!4>").room(.15),
+  // Big hall drums, tuned low, that walk from left to right and roll into each new part.
+  s("<[lt ~ ~ mt ~ ~ lt ~ ~ ~ lt ~ mt ~ ~ ~]!3 [lt ~ ~ mt ~ ~ lt ~ [mt mt] lt [mt mt] lt ht mt lt lt]>").bank("RolandTR909").speed(.8).lpf("<300!16 700!8 1500!8 400!4 900!4 3000!16 800!8>").gain(.4).velocity("<0!14 .3!2 .45!4 .65!4 .9!7 .5 0!4 .3!2 .5 .9 1!16 .5!4 .2!2 0!2>".mul(hand)).pan("<.3 .4 .6 .7>").mask("<0!14 1!18 0!4 1!26 0!2>").room(.45),
+  s("cr").bank("RolandTR909").struct("<x ~!7>").hpf(500).gain("<.1!40 .22!24>").mask("<0!16 1!16 0!8 1!16 0!8>").room(.5)
+).roomsize(3).orbit(2)

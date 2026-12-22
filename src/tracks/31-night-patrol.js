@@ -18,7 +18,7 @@ pads: stack(
     .lpf("<600!2 750!2 950!2 1200!2 1400!4 1700!4 2000!8 2400!8 1500!4 2200!4 3200!8 4000!8 2200!2 1500!2 1000!2 650!2>".mul(sine.slow(5).range(.8, 1.25))).lpq("<1!16 1.6!16 2.4!8 1.6!16 1!8>")
     .gain("[.5 .3 .36 .3 .44 .3 .36 .32]*2").velocity("<.6!4 .75!4 .85!8 .8!16 1!8 .85!16 .75!4 .55!4>").pan(sway(4, "<.1!16 .2!16 .4!8 .25!16 .1!8>")),
   // Long chords, wide and dark.
-  note(chords).s("supersaw").unison(4).detune(.24).spread(1).attack(.3).release(.6).hpf(180)
+  note(chords).s("supersaw").unison(3).detune(.24).spread(1).attack(.3).release(.45).hpf(180)
     .lpf("<350!4 450!4 600!4 800!4 1000!8 1300!8 900!4 1400!4 1700!8 2200!8 1100!4 550!4>").phaser(.1).phaserdepth("<0!16 .3!16 .5!8 .3!16 .2!8>")
     .gain("<.22!4 .26!4 .3!8 .32!16 .42!8 .36!16 .3!4 .22!4>")
 ).room(.6).roomsize(6).orbit(5)
@@ -60,10 +60,19 @@ kick: s("bd:1*4").bank("RolandTR909").lpf("<140!8 140!2 220!2 380!2 700!2 6000!1
 
 hats: stack(
   // The big snare, with a gate on its reverb. It starts far away.
-  s("~ [sd:2,cp] ~ [sd:2,cp]").bank("LinnDrum").lpf("<500!12 900!2 2200!2 9000!16 1500!2 700!2 900!2 3000!2 9000!16 3000!4 900!4>").gain("<0!10 .2!2 .32!2 .46!2 .62!16 .3!2 .14!2 .24!2 .45!2 .66!16 .45!2 .32!2 .2!2 .1!2>").mask("<0!10 1!54>"),
-  s("hh*16").bank("LinnDrum").gain("[.36 .16 .26 .16]*4").velocity("<0!8 .2!2 .35!2 .5!2 .7!2 1!16 .5!2 .25!2 .35!2 .7!2 1!16 .7!2 .5!2 .3!2 .12!2>").pan(sway(2, .2)).mask("<0!8 1!56>"),
-  s("[~ oh]*4").bank("LinnDrum").clip(.5).gain(.22).velocity("<0!24 .4!4 .8!4 0!8 1!16 .4!4 0!4>").mask("<0!24 1!8 0!8 1!20 0!4>"),
+  s("~ [sd:2,cp] ~ [sd:2,cp]").bank("LinnDrum").lpf("<500!12 900!2 2200!2 9000!16 1500!2 700!2 900!2 3000!2 9000!16 3000!4 900!4>").gain("<0!10 .2!2 .32!2 .46!2 .62!16 .3!2 .14!2 .24!2 .45!2 .66!16 .45!2 .32!2 .2!2 .1!2>").mask("<0!10 1!54>").room(.35),
+  // The hats, played by a hand and not a clock: a firm stroke, a light answer, and a short burst before the turn.
+  // They start as a dark tick, and open up as the march goes on.
+  s("<[hh:0 hh:1 hh:2 hh:1]*4!3 [[hh:0 hh:1 hh:2 hh:1]*3 [hh:0 hh:1 [hh:2 hh:1 hh:2] hh:1]]>").bank("RolandTR909").swingBy(.12, 8)
+    .hpf(5200).lpf("<6500!10 7500!2 9000!4 11000!8 13000!8 7000!4 9000!4 14000!16 9000!4 6500!4>".mul(perlin.range(.85, 1.15).slow(2)))
+    .decay("<[.05 .018 .034 .022]*4 [.034 .018 .06 .022]*4>").sustain(0).gain("<[.4 .1 .24 .13]*4 [.32 .1 .34 .15]*4>".mul(perlin.range(.8, 1.15).fast(4)))
+    .velocity("<0!8 .2!2 .35!2 .5!2 .7!2 .9!8 1!8 .5!2 .25!2 .35!2 .7!2 1!16 .7!2 .5!2 .3!2 .12!2>").pan(perlin.range(.36, .64).fast(2)).mask("<0!8 1!56>").room(.05),
+  // The open hat breathes out between the kicks. It gets longer as the fleet comes in.
+  s("[~ oh]*4").bank("RolandTR909").hpf(3800).lpf("<8000!32 7000!8 11000!16 7000!8>").attack(.004).decay("<.09!24 .13!16 .19!16 .1!8>").sustain(0)
+    .gain("[.2 .15 .22 .17]").velocity("<0!24 .3!2 .5!2 .7!4 0!8 1!16 .4!2 .2!2 0!4>").pan(.58).mask("<0!24 1!8 0!8 1!20 0!4>").room(.12),
+  // A shaker on the other side, so the machine has some air around it.
+  s("[~ sh]*8").bank("RolandTR808").swingBy(.12, 8).gain("[.14 .16]*4").velocity("<0!16 .3!4 .5!4 .7!8 .3!8 .8!16 .4!4 0!4>").pan(sway(8, .3)).mask("<0!16 1!44 0!4>").room(.1),
   // Toms that roll down into each new part.
-  s("<~!7 [~ ~ [ht ht mt mt] [lt lt lt lt]]>").bank("LinnDrum").gain(.5).velocity("<0!16 1!16 .6!8 1!16 0!8>").pan("<.3 .7>").mask("<0!16 1!40 0!8>"),
-  s("cr").bank("LinnDrum").struct("<x ~!7>").gain(.24).mask("<0!16 1!16 0!8 1!16 0!8>")
-).room(.35).roomsize(1.6).orbit(2)
+  s("<~!7 [~ ~ [ht ht mt mt] [lt lt lt lt]]>").bank("LinnDrum").gain(.5).velocity("<0!16 1!16 .6!8 1!16 0!8>").pan("<.3 .7>").mask("<0!16 1!40 0!8>").room(.35),
+  s("cr").bank("LinnDrum").struct("<x ~!7>").gain(.24).mask("<0!16 1!16 0!8 1!16 0!8>").room(.35)
+).roomsize(1.6).orbit(2)

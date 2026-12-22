@@ -1,67 +1,71 @@
-// Dark room / cinematic glitch / 80 bpm
-// A white wall, two very large machines, and somebody who isn't afraid of them. The motors are the drums.
-// 1 to 8: the room, and one joint that moves. 9 to 16: the machines wake. 17 to 24: they find a rhythm. 25 to 32: the wall floats away. 33 to 44: everything turns at once. 45 to 48: they fold up, and stop.
-setcpm(80/4)
-faders({ kick: 1, drums: 2, bass: 1.2, lead: 1.3, pads: 1.1, fx: 1.7 })
-evolve({ harmony: 0, notes: 0, thin: .2, lead: .3 })
+// Dark room / cinematic / 100 bpm
+// A white wall, two very large machines, and somebody who isn't afraid of them. The bows never stop, and nothing ever quite resolves.
+// 1 to 8: the room. 9 to 32: the bows close in, one row at a time. 33 to 40: the wall lands, and hangs there. 41 to 56: the lines cross, higher and brighter. 57 to 64: they fold up, and stop.
+setcpm(100/4)
+faders({ kick: 1.2, drums: 1.6, bass: 1, lead: 1.2, pads: 1.2, fx: 1.5 })
+evolve({ harmony: 0, notes: 0, thin: 0, counter: 0, bridge: 0, lead: .3 })
 
 // Pan from side to side: a slow swing, as wide as you say, from 0 to .5.
 const sway = (bars, width) => sine.range(-1, 1).slow(bars).mul(width).add(.5)
+// Every stroke has the same weight, almost. A row of players is never a machine.
+const bow = perlin.fast(7).range(.82, 1.08)
+const strokes = (x) => x.s("supersaw").unison(2).attack(.008).sustain(.25).release(.05).hpf(110)
 
-// F sharp minor: F#m, F#m, D, D, then Bm, E, A, and C#m to lead back.
-let chords = "<[f#3,a3,c#4,g#4]!2 [f#3,a3,d4,f#4]!2 [f#3,b3,d4,f#4] [g#3,b3,e4,g#4] [a3,c#4,e4,a4] [g#3,c#4,e4,g#4]>"
-let roots = "<f#1!2 d2!2 b1 e2 a1 c#2>"
+// F sharp minor, two bars to a chord: F#m, C#, F#m, D, then Bm, F#m, D, and the C# that won't let go.
+let chords = "<[f#3,a3,c#4,f#4]!2 [f3,g#3,c#4,f4]!2 [f#3,a3,c#4,f#4]!2 [f#3,a3,d4,f#4]!2 [f#3,b3,d4,f#4]!2 [f#3,a3,c#4,f#4]!2 [f#3,a3,d4,f#4]!2 [f3,g#3,c#4,f4]!2>"
+let roots = "<f#1!2 f1!2 f#1!2 d2!2 b1!2 a1!2 d2!2 c#2!2>"
 
 pads: stack(
-  // The room: a wide, dark chord that opens very slowly.
-  note(chords).s("supersaw").unison(4).detune("<.16!16 .22!8 .36!8 .26!12 .16!4>").spread(1).attack(1.1).release(1.4).hpf(140)
-    .lpf("<260!4 320!4 400!4 520!4 700!4 950!4 1600!4 2400!4 1500!4 2100!4 2800!4 900 600 400 260>").lpattack(1.4).lpenv(1).lpq(1.5).gain("<.2!4 .24!4 .28!8 .32!8 .36!8 .38!12 .32 .28 .24 .2>"),
-  // Chords played backward: each one is pulled in, and cut off as it arrives.
-  note(chords).add(note(12)).struct("<~ [~ x] ~ [~ x]>").s("supersaw").unison(3).detune(.25).spread(1).attack(1.3).release(.04).lpf("<0!8 900!8 1400!8 2600!8 3200!12 1200!4>")
-    .gain("<0!8 .16!8 .2!8 .26!8 .3!12 .14!4>").mask("<0!8 1!40>"),
-  // A voice behind the wall.
-  note(chords).arp("[2,3]").add(note("<0!24 12!8 0!16>")).s("sawtooth").vowel("<o!24 a!8 o!4 a!8 o!4>").attack(.9).release(1.2).vib("4.4:.12").pan(sway(5, .28)).gain("<0!12 .08!4 .14!8 .17!8 .2!12 .12!4>").mask("<0!12 1!36>")
-).room(.85).roomsize(7).orbit(5)
-
-fx: stack(
-  // The motors: a note that slides into place, the way an arm does. One moves at first, and then both.
-  note(chords).arp("<[3 ~ ~ ~] [~ ~ 1 ~] [~ 2 ~ ~] [~ ~ ~ 0]>").s("supersaw").unison(2).detune(.12).penv("<-12 7 -5 12>").pattack("<.32 .2 .42 .26>").attack(.02).decay(.42).sustain(.12).release(.06)
-    .bpf("<700 1100 900 1500>").bpq(3).gain("<.6!16 .5!8 .3!8 .5!12 .6!4>").pan("<.12 .88 .25 .75>"),
-  note(chords).arp("[~ 1 ~ 3 ~ ~ 2 ~]").add(note(12)).s("square").penv("<5 -7>").pattack(.08).decay(.12).sustain(0).release(.03).lpf(perlin.fast(2).range(900, 3800)).lpq(4).gain(.24).velocity("<0!8 .4!4 .6!4 1!8 .3!8 1!12 .5!2 0!2>").pan(perlin.fast(4).range(0, 1)).mask("<0!8 1!38 0!2>"),
-  // Gears: sixteenths that open and close, in groups of three and five.
-  note(chords).arp("[0 1 2 0 1 2 3 1 0 1 2 0 1 2 3 1]").s("sawtooth").decay(.07).sustain(.03).release(.03)
-    .lpf("<0!16 400!2 550!2 750!2 1000!2 700!8 1300!4 1900!4 2800!4 900!2 500!2>".mul(sine.slow(1.5).range(.6, 1.6))).lpq("<1!16 4!8 2!8 6!12 2!4>").gain("[.6 .2 .2 .5 .2 .2 .5 .2 .55 .2 .2 .5 .2 .2 .2 .4]").velocity("<0!16 .5!2 .65!2 .8!2 1!2 .4!8 1!12 .6 .4 .2 0>").pan(sway(1, "<.1!24 .4!8 .3!16>")).mask("<0!16 1!31 0>"),
-  s("pink").attack(1.6).release(1.8).lpf(perlin.range(200, 900).slow(3)).gain("<.12 .07>").pan("<.25 .75>")
-).delay("<.45!24 .55!8 .35!16>").delaysync(3/16).delayfeedback("<.5!24 .65!8 .45!16>").room(.55).roomsize(5).orbit(6)
-
-// Five long notes, over and over. They are a question at first, and an answer by the end.
-lead: note(`<~!16 [c#5@3 f#5] [g#5@4] [a5@3 f#5] [d5@4] [f#5@3 d5] [e5@3 b4] [c#5@3 e5] [g#5@4]
-  [c#5@3 f#5] [g#5@4] [a5@3 f#5] [d5@4] [f#5@3 d5] [e5@3 b4] [c#5@3 e5] [g#5@4]
-  [c#5@2 f#5@2] [g#5@3 a5] [a5@2 f#5@2] [f#5@3 a5] [b5@3 f#5] [g#5@2 b5@2] [a5@2 e5@2] [g#5@4] [c#5@2 f#5@2] [g#5@3 a5] [a5@2 f#5@2] [f#5@4] ~!4>`)
-  .layer(x => x.s("supersaw").unison(3).detune("<.14!24 .24!8 .2!16>").spread(.8), x => x.add(note(-12)).s("sawtooth").velocity("<0!24 .3!8 .6!16>"))
-  .attack(.25).decay(.6).sustain(.7).release(.7).vib("4.5:.12").lpf("<0!16 700!4 1000!4 1900!8 1500!4 2200!4 2800!4 0!4>").lpattack(.3).lpenv(1).gain("<0!16 .22!4 .32!4 .42!8 .4!4 .48!8 0!4>").mask("<0!16 1!28 0!4>")
-  .delay(.45).delaysync(3/8).delayfeedback(.5).room(.75).roomsize(6).orbit(4)
+  // The low row: sixteenths that never stop.
+  strokes(note(chords).arp("<[0 1 2 1 0 1 2 1 0 1 2 1 0 2 1 2] [0 1 2 1 0 1 2 1 0 2 1 2 0 2 3 2]>")).detune(.12).decay(.12).spread(.4)
+    .lpf("<0!4 260!4 340!4 460!4 600!4 800!4 1100!4 1700!4 380!4 600!4 1100!8 1600!8 700!4 300!4>".mul(sine.slow(6).range(.8, 1.25))).lpenv(1.3).lpdecay(.08)
+    .gain(.5).velocity("<0!4 .16!2 .24!2 .3!4 .38!4 .46!4 .55!4 .68!4 .82!2 1!2 .3!4 .42!4 .6!8 .7!8 .4!4 .16!4>".mul(bow)).pan(sway(8, .12)).mask("<0!4 1!60>"),
+  // The middle row, in groups of three, so the two rows keep crossing.
+  strokes(note(chords).arp("<[3 2 1 3 2 1 3 2 1 3 2 1 3 2 3 2] [1 3 2 1 3 2 1 3 2 1 3 2 1 2 3 2]>")).detune(.16).decay(.09).spread(.7)
+    .lpf("<0!16 700!4 1000!4 1500!4 2300!4 0!8 1600!4 2200!4 2800!8 1200!4 0!4>".mul(sine.slow(5).range(.8, 1.3))).lpenv(1.6).lpdecay(.07)
+    .gain(.4).velocity("<0!16 .3!4 .42!4 .6!4 .8!2 1!2 0!8 .5!4 .7!4 .85!8 .4!4 0!4>".mul(bow)).pan(sway(3, .3)).mask("<0!16 1!16 0!8 1!20 0!4>"),
+  // The high row draws the lines on the wall.
+  strokes(note(chords).arp("<[3 1 2 3 1 2 3 1 3 1 2 3 1 2 3 2] [3 2 3 1 3 2 3 1 3 2 3 1 2 3 1 3]>").add(note("<12!8 24 12 24 12 12 24 12 24>"))).detune(.1).decay(.07).spread(1).sustain(.12)
+    .lpf("<0!40 2600!4 3600!4 4800!8 2000!8>").gain(.2).velocity("<0!40 .3!2 .5!2 .7!4 .9!8 .4!4 0!4>".mul(bow)).pan(sway(1.5, .42)).mask("<0!40 1!20 0!4>"),
+  // The room itself: one dark chord that swells for sixteen bars.
+  note(chords).s("supersaw").unison(3).detune("<.14!24 .26!16 .18!24>").spread(1).attack(1.2).release(1).hpf(120).lpf("<240!8 300!8 420!4 600!4 900!4 1500!4 500!4 750!4 900!8 1300!8 500!4 240!4>").lpattack(1).lpenv(.8)
+    .gain("<.16!8 .18!8 .2!4 .25!4 .32!4 .42!4 .3!8 .22!8 .3!8 .24!4 .16!4>")
+).room(.45).roomsize(5).orbit(5)
 
 bass: stack(
-  // The weight of the machines.
-  note(roots).s("sine").attack(.12).release(.7).gain("<.3!4 .38!4 .48!16 .3!8 .58!12 .42 .34 .26 .18>"),
-  note(roots).struct("<[x ~ ~ x ~ ~ x ~] [x ~ ~ x ~ x ~ ~]>").add(note(12)).s("supersaw").unison(2).detune(.14).ftype("ladder").lpf("<0!16 180!4 260!4 0!8 420!4 650!4 950!4 300!4>").lpenv(2).lpdecay(.18).lpq(4).distort("1.4:.45")
-    .decay(.3).sustain(.3).release(.08).gain("<0!16 .3!4 .42!4 0!8 .5!4 .56!8 .3 .22 .14 0>").mask("<0!16 1!8 0!8 1!15 0>")
+  // Basses, held under everything. They drop an octave when the wall lands.
+  note(roots).add(note("<12!32 0!8 12!16 0!8>")).s("sawtooth").attack(.25).release(.35).lpf("<140!8 180!8 240!8 320!4 480!4 260!8 340!16 160!8>").gain("<.24!8 .3!8 .36!8 .44!4 .54!4 .6!8 .42!16 .3!4 .18!4>"),
+  note(roots).s("sine").attack(.1).release(.5).gain("<0!16 .2!8 .32!4 .44!4 .62!8 .36!16 .24!4 .14!4>").mask("<0!16 1!48>"),
+  // Brass that growls up from under the floor before the wall lands, and again near the end.
+  note(roots).add(note("0,12")).s("supersaw").unison(2).detune(.2).attack(1.6).release(.3).distort("1:.5").lpf("<0!24 260!4 420!2 700!2 0!16 300!4 600!4 0!8>").gain("<0!24 .18!4 .28!2 .4!2 0!16 .16!4 .28!4 0!8>").mask("<0!24 1!8 0!16 1!8 0!8>")
 ).orbit(3)
 
+// One long line, far above the bows. It leans on the note that wants to resolve, and stays there.
+lead: note(`<c#5 [c#5@2 f#5@2] f5 [f5@2 g#5@2] a5 f#5 [a5@2 f#5@2] d5 [d5@2 f#5@2] b4 c#5 [c#5@2 a4@2] d5 f#5 [f5@2 g#5@2] c#5>`)
+  .layer(x => x.s("supersaw").unison(3).detune(.16).spread(.7), x => x.add(note(-12)).s("sawtooth").velocity(.45))
+  .attack(.4).decay(.6).sustain(.8).release(.6).vib("4.6:.1").lpf("<0!16 700!4 1000!4 1500!4 2100!4 900!8 1800!8 2600!8 900!8>").gain("<0!16 .16!4 .22!4 .32!4 .42!4 .24!8 .3!8 .42!8 .2!4 0!4>").mask("<0!16 1!44 0!4>")
+  .delay(.3).delaysync(3/8).delayfeedback(.4).room(.7).roomsize(6).orbit(4)
+
+fx: stack(
+  // The motors: a joint turns, slows, and stops.
+  note(roots).add(note(24)).struct("<[x ~ ~ ~] ~ [~ ~ x ~] ~>").s("sawtooth").penv("<-7 5 -12 7>").pattack("<.5 .35 .7 .4>").attack(.08).decay(.7).sustain(0).bpf("<500 800 650 1000>").bpq(2).gain("<.4!16 .28!16 .5!8 .24!16 .4!8>").pan("<.1 .9 .25 .75>"),
+  // Air pulled in, and cut off, as the wall comes near.
+  s("pink*16").hpf(saw.rangex(300, 4000).slow(4)).decay(.12).sustain(0).gain(saw.range(0, .35).slow(4)).pan(sway(4, .4)).mask("<0!12 1!4 0!12 1!4 0!6 1!2 0!24>"),
+  s("pink").attack(1.6).release(1.4).lpf(perlin.range(200, 800).slow(3)).gain("<.1 .06>").pan("<.3 .7>")
+).delay(.35).delaysync(3/16).delayfeedback(.45).room(.6).roomsize(5).orbit(6)
+
+// There is no beat. There is only weight: one enormous hit when something lands, and a slow heart under the rest.
 kick: stack(
-  // A heartbeat in the walls, and then a real drum.
-  s("<[bd ~ ~ ~ ~ ~ bd ~] [bd ~ ~ ~ ~ ~ ~ ~]>").bank("RolandTR808").lpf("<120!4 150!4 220!4 380!4 900!4 2500!4 700!2 300!2 140!2 400!2 6000!12 900 400 200 120>").gain("<.2!4 .3!4 .42!4 .55!4 .75!4 .9!4 .5!2 .3!2 .2!2 .5!2 1!12 .7 .5 .3 .15>"),
-  s("~ ~ [~ bd] ~").bank("RolandTR808").gain("<0!32 .5!4 .7!8 0!4>").mask("<0!32 1!12 0!4>")
-).pump("3:4:5:6", "<.1!8 .2!8 .35!8 .15!8 .5!12 .2!4>").duckattack(.45).orbit(1)
+  s("bd").bank("RolandTR808").struct("<x ~!7 x ~!7 x ~!7 x ~!3 x ~ x ~ x ~!3 x ~!3 x ~!7 x ~!3 x ~ x ~ x ~!7>").decay(1.4).distort("<0!32 .8!8 .4!24>:.6").gain("<.3!8 .4!8 .5!8 .6!8 1!8 .7!16 .5!8>"),
+  s("<[bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ bd ~]>").bank("RolandTR808").lpf("<0!16 90!4 120!4 160!4 240!4 0!8 200!4 320!4 600!8 160!8>").gain("<0!16 .3!4 .4!4 .5!4 .62!4 0!8 .5!4 .6!4 .7!8 .3!4 0!4>").mask("<0!16 1!16 0!8 1!20 0!4>")
+).pump("3:5:6", "<.1!16 .2!16 .5!8 .25!24>").duckattack(.4).orbit(1)
 
 hats: stack(
-  // Joints and relays: small clicks that never sit in the same place in the room.
-  s("<[~ ~ ~ rim ~ ~ ~ ~] [~ ~ ~ ~ ~ rim ~ rim] [~ rim ~ ~ ~ ~ ~ ~] [~ ~ rim ~ ~ ~ rim*3 ~]>").bank("RolandTR808").speed(perlin.fast(3).range(.8, 1.7)).gain("<.2!8 .26!8 .32!8 .18!8 .32!12 .16!4>").pan(perlin.fast(5).range(0, 1)).room(.5),
-  s("<[hh ~ hh hh ~ hh ~ hh ~ ~ hh ~ hh ~ hh*3 ~] [hh ~ ~ hh ~ hh hh ~ hh ~ hh*4 ~ ~ hh ~ hh]>").bank("RolandTR909").speed(1.3).gain(.24).velocity("<0!8 .15!2 .25!2 .4!2 .55!2 .8!8 .3!4 .15!2 .4!2 1!12 .6 .4 .2 0>").pan(perlin.fast(8).range(.05, .95)).mask("<0!8 1!39 0>"),
-  // The slam, on three. It comes from another room, and moves closer.
-  s("~ ~ [sd,cp] ~").bank("RolandTR808").speed(.75).lpf("<0!16 600!4 1500!4 0!8 3500!4 6000!8 900!4>").gain("<0!16 .2!4 .34!4 0!8 .5!4 .6!8 .34 .22 .12 0>").room(.6).mask("<0!16 1!8 0!8 1!15 0>"),
-  // Air pulled in before each new part.
-  s("cr").bank("RolandTR909").speed(-.6).struct("[~ x]").gain(.22).mask("<0!7 1 0!7 1 0!7 1 0!7 1 0!16>"),
-  s("cr").bank("RolandTR909").speed(.7).struct("<x ~!3>").gain(.16).mask("<0!32 1!12 0!4>")
-).room(.3).roomsize(3).orbit(2)
+  // Relays: a dry tick for every stroke of the bow. You notice when it stops.
+  s("rim*16").bank("RolandTR808").speed("[1.6 1.3 1.45 1.3]*4").hpf(1800).decay(.03).sustain(0).gain(.16).velocity("<.12!4 .18!4 .25!8 .35!8 .5!4 .7!4 0!8 .45!4 .6!4 .8!8 .4!4 .15!4>".mul(bow)).pan(perlin.fast(6).range(.15, .85)).mask("<1!32 0!8 1!24>"),
+  s("hh*16").bank("RolandTR909").hpf(6500).decay(.02).sustain(0).gain(.13).velocity("<0!40 .4!4 .6!4 1!8 .4!4 0!4>".mul(bow)).pan(sway(1, .3)).mask("<0!40 1!20 0!4>"),
+  // Low skins that roll into the landing.
+  s("<~!3 [~ ~ ~ lt ~ lt lt lt]>").bank("RolandTR909").speed(.65).lpf("<0!16 300!8 700!8 0!8 500!8 900!8 0!8>").gain("<0!16 .3!8 .5!8 0!8 .4!8 .55!8 0!8>").mask("<0!16 1!16 0!8 1!16 0!8>").room(.6),
+  // The landing.
+  s("<~!32 cr ~!7 ~!8 cr ~!7 ~!8>").bank("RolandTR909").speed(.55).hpf(200).lpf(5000).gain(.3).room(.8)
+).room(.25).roomsize(4).orbit(2)

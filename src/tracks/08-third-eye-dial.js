@@ -1,9 +1,14 @@
 // Third eye dial / psytrance / 145 bpm
 // Three bass hits between every kick, and a melody that keeps rewiring itself.
 setcpm(145/4)
-faders({ kick: 0.64, drums: 2.7, bass: 2.3, lead: 1.8, pads: 1.8, fx: 1.7 })
+faders({ kick: 0.64, drums: 2.7, bass: 2.3, lead: 1.8, pads: 2.3, fx: 1.9 })
 
-kick: s("bd:1*4").bank("RolandTR909").gain(1).lpf(6000).mask("<1!15 0>").orbit(1)
+// The kick owns the room: a hard knock over a note that dives into the floor. Everything else goes silent on every beat.
+// The bass snaps back in time for its next hit, and the pads, lead, and effects take most of the beat to swell up again.
+kick: stack(
+  s("bd:1*4").bank("RolandTR909").distort("1.5:.75").lpf(7500).gain(1).pump("2:3:4:5:6", ".7:1:1:1:1").duckattack(".1:.075:.3:.36:.33"),
+  s("sine*4").note("e1").penv(34).pattack(.001).pdecay(.05).decay(.17).sustain(0).gain(.85)
+).mask("<1!15 0>").orbit(1)
 
 // Kick, then three bass hits that stay out of its way.
 bass: note("<e1!6 f1 d1>").struct("[~ x x x]*4").s("sawtooth")
