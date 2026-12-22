@@ -103,7 +103,7 @@ To say how a track may change, add `evolve()` to its code. See [Words added to S
 
 ### Artwork
 
-The Artwork panel comes with 23 simple drawings. Click the panel for the next one, or open the panel and choose from its **Drawing** menu. The layout changes every eight bars: a portrait, nested echoes, a ring, or a pattern. Set the `art_scene` gene to 1, 2, 3, or 4 to hold one layout.
+The Artwork panel comes with 20 simple drawings. Click the panel for the next one, or open the panel and choose from its **Drawing** menu. The layout changes every eight bars: a portrait, nested echoes, a ring, or a pattern. Set the `art_scene` gene to 1, 2, 3, or 4 to hold one layout.
 
 The Tile mosaic panel builds a grid from single shapes: `drop`, `leaf`, `dome`, `corner`, `quadrant`, `square`, `disc`, `slope`, and `rainbow`. To use one in your own sketch, call `stamp('drop', x, y, size)`.
 
@@ -245,9 +245,8 @@ The tracks and panels here are original, with two exceptions. *Day of wrath* is 
 Most of the drawings are original. These come from Wikimedia Commons:
 
 - *Octopus* is adapted from [Octopus](https://commons.wikimedia.org/wiki/File:Octopus_(11583)_-_The_Noun_Project.svg) by James Keuning (CC0).
-- *Gramophone* is adapted from [Gramophone](https://commons.wikimedia.org/wiki/File:Gramophone.svg) (CC0).
 - *Moth* is adapted from [Moth red](https://commons.wikimedia.org/wiki/File:Moth_red.svg) (public domain).
-- *Pulsar* and *Hydrogen* are redrawn from the [cover of the Voyager Golden Record](https://commons.wikimedia.org/wiki/File:Voyager_golden_plaque.svg) (public domain). NASA launched two copies into space in 1977. The pulsar map shows where the Sun is.
+- *Hydrogen* is redrawn from the [cover of the Voyager Golden Record](https://commons.wikimedia.org/wiki/File:Voyager_golden_plaque.svg) (public domain). NASA launched two copies into space in 1977.
 
 ## Publish
 

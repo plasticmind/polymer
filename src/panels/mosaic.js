@@ -4,7 +4,7 @@ const rows = gene('mosaic_rows', 3, 7, { value: 4, step: 1 });
 const large = gene('mosaic_large', 0, 0.6, { value: 0.28 }); // the odds of a tile that covers four cells
 const gaps = gene('mosaic_gaps', 0, 0.4, { value: 0.1 });
 const SHAPES = ['drop', 'drop', 'drop', 'drop', 'leaf', 'leaf', 'dome', 'corner', 'quadrant', 'quadrant', 'square', 'disc', 'slope', 'rainbow', 'rainbow', 'badge'];
-const ICONS = ['hand', 'star', 'nut'];
+const ICONS = ['star', 'nut'];
 let tiles = [], was = '', layout = 1, swaps = 0;
 
 /** Choose what a tile shows. The same number always gives the same choice. */
