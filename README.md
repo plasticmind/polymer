@@ -221,11 +221,11 @@ Inside a sketch, `a` holds the audio features, `music` holds the clock and event
 ## Credits
 
 - [Switch Angel](https://www.youtube.com/@Switch-Angel), for showing how far live-coded Strudel can go.
-- Future Crew and Purple Motion, for the demoscene sound behind the tracker tracks.
+- Future Crew and Purple Motion, for the demoscene sound behind *Speed six*, *Rotozoom*, *Greetings scroller*, and *Soft landing*.
 - Joshua Davis (Praystation), for generative design in sync with music, and for HYPE Framework.
 - The [Strudel](https://codeberg.org/uzu/strudel) and [TidalCycles](https://tidalcycles.org) projects.
 
-The tracks and panels here are original, with three exceptions. *Day of wrath* is built on a public-domain tune: the theme of Elgar's *Enigma Variations* (1899). *Pipe dream* is built on Bach's Toccata and Fugue in D minor. *Perpetual machine* is built on the Toccata from Ravel's *Le Tombeau de Couperin* (1917). This project isn't affiliated with the people who inspired it.
+The tracks and panels here are original, with two exceptions. *Day of wrath* is built on a public-domain tune: the theme of Elgar's *Enigma Variations* (1899). *Pipe dream* is built on Bach's Toccata and Fugue in D minor. This project isn't affiliated with the people who inspired it.
 
 Most of the drawings are original. These come from Wikimedia Commons:
 

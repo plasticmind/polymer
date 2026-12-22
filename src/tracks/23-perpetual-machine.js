@@ -1,5 +1,5 @@
 // Perpetual machine / piano trance / 142 bpm
-// The Toccata from Ravel's Le Tombeau de Couperin (1917): one engine of sixteenths that never stops.
+// One engine of sixteenths that never stops.
 // 1 to 16: the engine and the tune. 17: the groove. 25: the song. 33: the climb. 41 to 56: the drop.
 setcpm(142/4)
 faders({ kick: 0.8, drums: 2.3, bass: 1.7, lead: 1.3, pads: 1.2, fx: 1.5 })
@@ -7,7 +7,7 @@ evolve({ form: 56, harmony: 0, notes: 0, thin: 0, lead: .4 })
 
 const piano = (x) => x.s("triangle").fm(2.2).fmh(1).fmdecay(.09).fmsustain(.12).attack(.002).decay(.32).sustain(.08).release(.12)
 
-// Ravel's tune. Each note is answered an octave lower, the way two hands pass it back and forth.
+// The tune. Each note is answered an octave lower, the way two hands pass it back and forth.
 const tune = note("<[f#5 f#4 a5 a4 f#5 f#4 g5 g4 e5 e4 d5 d4 b4 b3 d5 d4] [a4 a3 a3 a3 b4 b3 b3 b3 f#5 f#4 f#4 f#4 f#5 f#4 d4 f#4] [f#5 f#4 a5 a4 f#5 f#4 g5 g4 e5 e4 d5 d4 b4 b3 d5 d4] [b4 b3 a4 a3 e4 e3 g4 g3 e4 e3 d4 d3 b3 d4 e4 d5]>")
 const harmony = note("<[e3,b3,d4,f#4] [[a2,e3,g3,b3] [b2,f#3,a3,d4]] [e3,b3,d4,f#4] [[c3,g3,b3,e4] [d3,a3,b3,d4]]>")
 
@@ -35,7 +35,7 @@ fx: stack(
 pads: stack(
   harmony.s("supersaw").unison(5).detune(.18).attack(.3).release(.4).lpf("<500!4 800!4 1100!8 0!24 2800!8 4200!8>")
     .gain("<.12!4 .16!4 .2!8 0!24 .42!16>").mask("<1!16 0!24 1!16>"),
-  // Ravel's stamping chords, as a groove.
+  // Stamping chords, as a groove.
   note("<[[g2,d3,a3,b3,d4] ~ ~ ~ [g2,d3,a3,b3,d4] ~ [d3,a3,c#4,e4] ~]*2 [[g2,d3,a3,b3,d4] ~ ~ ~ [g2,d3,a3,b3,d4] ~ [d3,a3,c#4,e4] ~ [b2,f#3,d4,f#4] ~ [e3,b3,e4,g4] ~ [d3,a3,f#4,a4] ~ [f#3,c4,e4,b4] ~]>")
     .s("supersaw").unison(4).detune(.2).decay(.14).sustain(.12).release(.08).lpf(slider(2600, 600, 7000)).gain(.62).mask("<0!16 1!8 0!32>"),
   note("<[[b2,f#3,a3,d4] [e3,g3,b3,d4]] [[a2,e3,g3,c4] [b2,f#3,a3,d4]]>").s("supersaw").unison(5).detune(.2).attack(.25).release(.5)
