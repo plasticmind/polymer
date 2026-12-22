@@ -21,8 +21,9 @@ const slot = (shape, i) => {
   if (shape === 2) { const k = i % 3, t = (i / N) * TAU + now() * (k - 1) * 0.3; return [cos(t) * (0.6 + k * 0.42), (k - 1) * 0.28, sin(t) * (0.6 + k * 0.42)]; }
   const t = (i / N) * TAU * 4 + (i % 2) * PI; return [cos(t) * 0.6, (i / N) * 2 - 1, sin(t) * 0.6];
 };
-let drones = [], spelled = '', letters = [], step = -1, label = 'Grid';
+let drones = [], spelled = '', letters = [], step = -1, label = 'Grid', around = 0;
 draw((w, h, dt) => {
+  around += dt * orbit_();
   if (!drones.length) drones = Array.from({ length: N }, (_, i) => ({ p: slot(0, i), k: random(1000) }));
   const part = floor(music.cycle / 4), phase = part % 6, shape = FORMS[phase], spell = phase === 2 || phase === 5;
   if (part !== step) {
@@ -30,7 +31,7 @@ draw((w, h, dt) => {
     if (spell) { spelled = stems.reduce((best, s) => (s.level > best.level ? s : best)).name; letters = word(spelled.toUpperCase()); }
     label = spell ? spelled : SHAPES[shape];
   }
-  const yaw = spell ? sin(now() * 0.4) * 0.45 : now() * orbit_(), pitch = 0.32, S = min(w * 0.33, h * 0.33), ease = 1 - Math.exp(-dt * 2.6);
+  const yaw = spell ? sin(now() * 0.4) * 0.45 : around, pitch = 0.32, S = min(w * 0.33, h * 0.33), ease = 1 - Math.exp(-dt * 2.6);
   const [cy, sy, cp, sp] = [cos(yaw), sin(yaw), cos(pitch), sin(pitch)];
   const at = ([x, y, z]) => {
     const [X, Z] = [x * cy + z * sy, z * cy - x * sy];

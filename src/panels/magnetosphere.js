@@ -2,12 +2,16 @@
 panel('Magnetosphere', { tag: 'field lines', sizes: ['3x3', '4x3', '2x2'] });
 const flow = gene('flow', 0.1, 1, { value: 0.4 });
 const density = gene('field_density', 8, 22, { value: 14, step: 1 });
-draw((w, h) => {
-  const t = now() * flow() * 0.4;
+const charge = stems.map(() => 0);
+let t = 0;
+draw((w, h, dt) => {
+  t += dt * flow() * 0.4;
+  // The charge follows each stem slowly, so a drum hit bends the lines instead of whipping them.
+  stems.forEach((s, i) => { charge[i] += (s.level - charge[i]) * (1 - Math.exp(-dt / 0.6)); });
   const poles = stems.map((s, i) => ({
     x: w / 2 + cos(t * (0.4 + i * 0.13) + i * 1.9) * w * (0.16 + 0.05 * i),
     y: h / 2 + sin(t * (0.5 + i * 0.11) + i * 2.6) * h * (0.14 + 0.045 * i),
-    q: (i % 2 ? -1 : 1) * (0.25 + s.level), s, col: stemColor(i),
+    q: (i % 2 ? -1 : 1) * (0.25 + charge[i]), s, col: stemColor(i),
   }));
   line(w / 2, 0, w / 2, h, 1, c.dim); line(0, h / 2, w, h / 2, 1, c.dim);
   const loud = poles.reduce((m, p) => (abs(p.q) > abs(m.q) ? p : m));
@@ -21,7 +25,7 @@ draw((w, h) => {
         let ex = 0, ey = 0, done = false;
         for (const o of poles) {
           const dx = x - o.x, dy = y - o.y, d2 = dx * dx + dy * dy + 9;
-          if (o.q < 0 && d2 < 60) done = true;
+          if (o.q < 0 && d2 < 110) done = true;
           const f = o.q / (d2 * sqrt(d2));
           ex += dx * f; ey += dy * f;
         }

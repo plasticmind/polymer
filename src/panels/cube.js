@@ -13,7 +13,9 @@ const settle = () => { if (!turn) return;
   for (const q of cubies) if (q.p[turn.ax] === turn.layer) { q.p = rotate(q.p, turn.ax, (turn.dir * PI) / 2).map(Math.round); for (const f of q.faces) f.n = rotate(f.n, turn.ax, (turn.dir * PI) / 2).map(Math.round); }
   turn = null; };
 reset();
-draw((w, h) => {
+let yaw = 0.7;
+draw((w, h, dt) => {
+  yaw += dt * spin();
   const beats = music.cycle * 4, b = floor(beats), scrambling = b % 32 < 16;
   if (music.playing && b !== last) {
     settle();
@@ -23,7 +25,7 @@ draw((w, h) => {
     else if (moves.length) { const m = moves.pop(); turn = { ...m, dir: -m.dir }; }
   }
   const f = clamp((beats - b) * 1.7), angle = turn ? ((turn.dir * PI) / 2) * (1 - (1 - f) ** 3) : 0;
-  const S = min(w, h) * 0.155 * (1 + a.kick * 0.05), yaw = now() * spin() + 0.7, tip = 0.55;
+  const S = min(w, h) * 0.155 * (1 + a.kick * 0.05), tip = 0.55;
   const view = (v) => rotate(rotate(v, 1, yaw), 0, tip);
   const at = (v) => { const q = view(v), k = 9 / (9 - q[2]); return [w / 2 + q[0] * S * k * 1.05, h / 2 - q[1] * S * k * 1.05 + 4]; };
   const jobs = [];
