@@ -10,8 +10,8 @@
 # stage() copies the files the lab needs into $dest. List files and folders by
 # name; never copy a whole folder that could hold node_modules, .env files, or
 # licensed assets. The script then writes lab.json with the date of the lab's
-# latest commit, checks the staged files, and runs wrangler deploy. With
-# --dry-run, it stages and checks without publishing.
+# latest commit, adds Google Analytics to the staged pages, checks the files, and
+# runs wrangler deploy. With --dry-run, it stages and checks without publishing.
 
 set -euo pipefail
 
@@ -47,6 +47,43 @@ if [[ -z "$updated" ]]; then
   updated=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 fi
 printf '{"updated": "%s"}\n' "$updated" > "$dest/lab.json"
+
+# Add plasticmind.com's Google Analytics to every staged page, before </head>. It
+# goes in here and not in the source, so local work and copies of the source
+# never report to it. The host check keeps previews of the staged files quiet too.
+analytics_id=G-CZEFV7V3C1
+python3 - "$dest" "$analytics_id" <<'PY'
+import pathlib, sys
+
+dest, ga = pathlib.Path(sys.argv[1]), sys.argv[2]
+snippet = """<script>
+if (location.hostname === 'plasticmind.com') {
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '%s');
+  // Load after the page does, so analytics never competes with the lab.
+  addEventListener('load', function () {
+    var load = function () {
+      var script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=%s';
+      document.head.appendChild(script);
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2000 });
+    else setTimeout(load, 0);
+  });
+}
+</script>
+""" % (ga, ga)
+for page in sorted(dest.rglob("*.html")):
+    html = page.read_text(encoding="utf-8")
+    if "googletagmanager.com" in html:
+        continue
+    if "</head>" not in html:
+        sys.exit(f"Error: {page} has no </head>, so analytics can't be added.")
+    page.write_text(html.replace("</head>", snippet + "</head>", 1), encoding="utf-8")
+PY
 
 # The Labs page and link previews need these files.
 for required in index.html preview.webp og.jpg; do

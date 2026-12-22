@@ -251,7 +251,7 @@ The lab is live at <https://plasticmind.com/labs/polymer/>. To publish the curre
 scripts/deploy-lab.sh
 ```
 
-The script builds the lab, adds a download of its source code, and deploys it as a Cloudflare Worker. To check the files without publishing them, add `--dry-run`.
+The script builds the lab, adds a download of its source code and Google Analytics for plasticmind.com, and deploys it as a Cloudflare Worker. Your local copy doesn't include analytics. To check the files without publishing them, add `--dry-run`.
 
 ## License
 
