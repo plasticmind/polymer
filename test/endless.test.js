@@ -115,3 +115,24 @@ test('the key never changes', () => {
     for (const h of p.queryArc(8, 264)) if (midiOf(h.value) !== undefined) assert.ok(home.has(Math.round(midiOf(h.value)) % 12), `seed ${seed}, bar ${+h.whole.begin}`);
   }
 });
+
+test('an octave move takes a whole tune with it, and never goes too high', () => {
+  const tune = (low) => stack(note(m('<[d2,a2,d3,f3] [g2,b2,d3,g3]>')).orbit(5), note(m(low ? '<[b4 g4 e4 b3] [e5 d5 b4 g4]>' : '<[b5 g5 e5 b4] [e6 d6 b5 g5]>')).orbit(4));
+  const moves = { up: 0, down: 0 };
+  for (const low of [true, false]) for (let seed = 1; seed <= 12; seed++) {
+    const e = new Endless(seed, 1);
+    e.next = { harmony: 0, notes: 0, thin: 0, counter: 0, bridge: 0, chorus: 0 };
+    const p = e.perform(tune(low));
+    for (let bar = 32; bar < 160; bar += 8) {
+      const lead = (from) => from.queryArc(bar, bar + 8).filter((h) => h.value.orbit === 4 && h.hasOnset()).sort((a, b) => a.whole.begin - b.whole.begin).map((h) => midiOf(h.value));
+      const [was, is] = [lead(tune(low)), lead(p)];
+      if (!is.length) continue; // the lead rests
+      const by = new Set(is.map((n, i) => n - was[i]));
+      assert.equal(by.size, 1, `seed ${seed}, bar ${bar}: moved by ${[...by]}`);
+      assert.ok(Math.max(...is) <= 88);
+      if (by.has(12)) moves.up++;
+      if (by.has(-12)) moves.down++;
+    }
+  }
+  assert.ok(moves.up > 3 && moves.down > 3, JSON.stringify(moves));
+});

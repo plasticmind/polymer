@@ -6,7 +6,7 @@ const PANELS = {
   Notes: 'score eventlog scatter pitchclass globe radar pegs targets truchet',
   'Beats and phrases': 'phase hourglass orrery pendulums sorter cube formation',
   'Shapes and artwork': 'packing mosaic artwork dotspiral dotsphere gravitywell knock loopfield picture',
-  'Color and texture': 'gradientlab grainfield marbling papercut mandala contour treemap',
+  'Color and texture': 'prism gradientlab grainfield marbling papercut mandala contour treemap',
   'Motion and trails': 'orbit butterfly swarm wake',
   Controls: 'routes',
 };
@@ -18,7 +18,7 @@ export const panelKind = (id) => kinds[id] ?? 'More';
 const STYLES = [
   ['Demoscene', /demoscene/],
   ['Trance', /trance/], ['Techno', /techno/], ['House and garage', /house|garage/], ['Bass and electro', /drum and bass|dubstep|electro/],
-  ['Synth, pop, and score', /synth|pop|chiptune|ambient/],
+  ['Synth, pop, and score', /synth|pop|chiptune|ambient|cinematic/],
 ];
 export const TRACK_KINDS = [...STYLES.map(([title]) => title), 'More'];
 export const trackKind = (style) => STYLES.find(([, test]) => test.test(style))?.[0] ?? 'More';

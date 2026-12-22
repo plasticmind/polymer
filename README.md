@@ -225,7 +225,10 @@ Inside a sketch, `a` holds the audio features, `music` holds the clock and event
 - Future Crew and Purple Motion, for the demoscene sound behind *Speed six*, *Rotozoom*, *Greetings scroller*, and *Soft landing*.
 - Vangelis, for the calm behind *Shallow water*.
 - deadmau5, for the long summer arc behind *Tall grass*.
-- Philip Glass and Jon Hopkins, for the racing patterns in *Perpetual machine*.
+- Philip Glass and Jon Hopkins, for the racing patterns in *Perpetual machine*, and Jon Hopkins again for the long, shifting line in *Slow shutter*.
+- Daft Punk, for the menace and scale behind *Night patrol* and the new sound of *Rotozoom*.
+- Edward Shearmur, for the wonder behind *Arrivals*.
+- Keith Ruggiero, whose score for the 2013 film *Box* led to *Dark room*.
 - Joshua Davis (Praystation), for generative design in sync with music, and for HYPE Framework.
 - The [Strudel](https://codeberg.org/uzu/strudel) and [TidalCycles](https://tidalcycles.org) projects.
 

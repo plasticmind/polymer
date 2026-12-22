@@ -68,6 +68,7 @@ export class Endless {
     const sung = new Set(); // the stems that play notes
     const bars = Array.from({ length: GROUP }, () => new Set());
     const busy = [0, 0, 0, 0, 0, 0]; // notes per bar
+    const range = []; // the lowest and highest note of each stem
     const echoes = []; // the delay that each stem already uses
     let long = false;
     for (const h of this.source.queryArc(g * GROUP, (g + 1) * GROUP)) {
@@ -78,15 +79,28 @@ export class Endless {
       if (h.value.delay && !echoes[stem]) echoes[stem] = { delaytime: h.value.delaytime, delaysync: h.value.delaysync, delayfeedback: h.value.delayfeedback };
       if (stem < BASS || note === undefined) continue;
       sung.add(stem);
+      range[stem] = [Math.min(range[stem]?.[0] ?? note, note), Math.max(range[stem]?.[1] ?? note, note)];
       if (h.hasOnset()) busy[stem] += 1 / GROUP;
       if (end - Math.floor(begin) > 1.01) long = true;
       if (stem === PADS || stem === BASS) chords.push([begin, end, mod12(Math.round(note))]);
       else tune.add(mod12(Math.round(note)));
     }
-    const found = { chords, tune, sung, bars, long, echoes, busy };
+    const found = { chords, tune, sung, bars, long, echoes, busy, range };
     this.groups.set(g, found);
     if (this.groups.size > 48) this.groups.delete(this.groups.keys().next().value);
     return found;
+  }
+
+  /** Whether a whole phrase can move by an octave. A tune moves as one, so its shape never breaks, and nothing goes above E6. */
+  fits(phrase, stem, octave) {
+    let any = false;
+    for (let bar = phrase * PHRASE; bar < (phrase + 1) * PHRASE; bar += GROUP) {
+      const range = this.group(Math.floor(bar / GROUP)).range[stem];
+      if (!range) continue;
+      any = true;
+      if (range[0] + octave < 48 || range[1] + octave > 88) return false;
+    }
+    return any;
   }
 
   /**
@@ -136,7 +150,7 @@ export class Endless {
         plan.thin[s] = Math.max(0, this.curve(THIN, s, phrase * 0.43)) * own * 0.7 * (s === DRUMS ? 1 : settings.thin);
         plan.vary[s] = own * settings.notes * clamp(0.3 + this.curve(VARY, s, phrase * 0.47) * 0.6);
         const o = this.curve(OCTAVE, s, phrase * 0.39) * Math.min(1, own * 1.7);
-        if (s !== DRUMS && Math.abs(o) > 0.34) plan.octave[s] = o > 0 ? 12 : -12;
+        if (s !== DRUMS && Math.abs(o) > 0.34 && this.fits(phrase, s, o > 0 ? 12 : -12)) plan.octave[s] = o > 0 ? 12 : -12;
       }
       for (const s of [LEAD, PADS, FX]) {
         const own = amount * settings[STEMS[s]];
@@ -204,7 +218,7 @@ export class Endless {
       let move = 0;
       if (slot && this.roll(302, stem, plan.phrase, two, slot) < (plan.vary[stem] ?? 0)) move += this.neighbor(note, begin + shift, this.roll(303, stem, plan.phrase, two, slot) < 0.5);
       const octave = plan.octave[stem];
-      if (octave && note + move + octave > 47 && note + move + octave < 97) move += octave;
+      move += octave;
       if (stem === BASS && !onBeat && this.roll(304, plan.phrase, two, slot) < own * 0.16) move += 12;
       if (move) {
         next.note = note + move;
@@ -293,7 +307,7 @@ export class Endless {
           let best = null;
           for (let p = Math.round(center) - 8; p <= center + 8; p++) {
             if (!pcs.has(mod12(p))) continue;
-            const cost = Math.abs(p - want) + Math.abs(p - center) * 0.4 + (mod12(p) === mod12(now.note) ? 3 : 0) + (p === was ? 2 : 0) + this.roll(405, plan.phrase, cycle % 4, slot, p) * 2;
+            const cost = Math.abs(p - want) + Math.abs(p - center) * 0.4 + (mod12(p) === mod12(now.note) ? 3 : 0) + ([1, 11].includes(mod12(p - now.note)) ? 12 : 0) + (p === was ? 2 : 0) + this.roll(405, plan.phrase, cycle % 4, slot, p) * 2;
             if (!best || cost < best.cost) best = { p, cost };
           }
           if (!best) return;

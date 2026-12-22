@@ -22,7 +22,7 @@ if (!track) {
     const id = queue.shift();
     if (!id) return;
     const f = document.createElement('iframe');
-    f.src = `?track=${id}&from=${from}&cycles=${cycles}&seed=${q.get("seed") ?? 1}&drift=${q.get("drift") ?? 0}${q.get("solo") ? `&solo=${q.get("solo")}` : ""}`;
+    f.src = `?track=${id}&from=${from}&cycles=${cycles}&seed=${q.get("seed") ?? 1}&drift=${q.get("drift") ?? 0}${q.get("solo") ? `&solo=${q.get("solo")}` : ""}${q.get("treble") ? "&treble=1" : ""}`;
     document.body.append(f);
     await new Promise((done) => addEventListener('message', function h(e) {
       if (e.source !== f.contentWindow) return;
@@ -112,8 +112,23 @@ async function bounce() {
     n.connect(o.destination); s.start();
     balance[name] = db(rms((await o.startRendering()).getChannelData(0)));
   }
+  // Treble in each bar, as [level, how far the loudest partial stands above the rest]. A filter that screams has a high second number.
+  const treble = [];
+  for (let c = 0; c < cycles && q.get('treble'); c++) {
+    const N = 4096, hop = Math.max(N, Math.floor(per / 24)); let sum = 0, worst = 0, at = 0;
+    for (let o = c * per; o + N <= (c + 1) * per; o += hop) {
+      const mags = []; // Goertzel, 60 steps an octave apart by 1/20, from 900 Hz up
+      for (let k = 0; k < 64; k++) {
+        const f = 900 * 2 ** (k / 20), w = 2 * Math.cos((2 * Math.PI * f) / rate); let s1 = 0, s2 = 0;
+        for (let i = 0; i < N; i++) { const s0 = L[o + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N)) + w * s1 - s2; s2 = s1; s1 = s0; }
+        mags.push(Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - w * s1 * s2)) / N);
+      }
+      const max = Math.max(...mags), mid = [...mags].sort((x, y) => x - y)[32];
+      sum += max * max; if (max > worst) { worst = max; at = 900 * 2 ** (mags.indexOf(max) / 20); treble[c] = [db(max), db(max / (mid + 1e-7)), Math.round(at)]; }
+    }
+  }
   let l = 0, m = 0; for (let i = 0; i < L.length; i += 3) { l += (L[i] - R[i]) ** 2; m += (L[i] + R[i]) ** 2; }
-  return { id: track.id, bpm: cps * 240, speed, voices: Math.round(voices / cycles), rms: db(rms(L)), peak: db(peak), width: +(l / m).toFixed(2), sections, balance,
+  return { id: track.id, bpm: cps * 240, speed, voices: Math.round(voices / cycles), rms: db(rms(L)), peak: db(peak), width: +(l / m).toFixed(2), sections, balance, treble,
     stems: Object.fromEntries(STEMS.map((s, i) => [s, db(rms(buf.getChannelData(i + 2), per * Math.max(0, cycles - 8)))])), missing, errors: [...new Set(errors)].slice(0, 6) };
 }
 const result = await bounce().catch((e) => ({ id: track?.id, errors: [...errors, e.stack?.slice(0, 400)] }));

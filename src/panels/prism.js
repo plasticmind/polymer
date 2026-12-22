@@ -1,0 +1,44 @@
+// A ghost printed in red, green, and blue. When the track is calm, the three prints line up and look white. Energy pulls them apart.
+panel('Prism ghost', { sizes: ['4x4', '3x3', '5x4', '4x3', '3x4'] });
+gene('prism_split', 0.3, 2, { value: 1, source: 'energy', amount: 0.3 }); // how far energy can pull the colors apart
+gene('prism_halo', 0, 1.4, { value: 0.8, source: 'bass', amount: 0.25 }); // how far the sound bends the outer edge
+gene('prism_sway', 0, 1, { value: 0.45 }); // how much the ghost floats and its hem waves
+shader(`
+float force() { return gene_prism_split * (.03 + smoothstep(.15, 1., energy) * .8 + kick * .45 + snare * .15); }
+// Where the hem ends at x: four feet at 45 degrees, each with a small round tip.
+float hem(float x) {
+  x = abs(x);
+  if (x > 8.) return x < 10.293 ? x + 7. : 16.586 + sqrt(max(0., 1. - (x - 11.) * (x - 11.)));
+  float u = abs(x - 4.);
+  return u > .707 ? 19. - u : 17.586 + sqrt(1. - u * u);
+}
+// Distance to the edge of the body. The head is a half circle 24 wide, and y points down.
+float body(vec2 q) {
+  vec2 d = vec2(q.y < 0. ? length(q) - 12. : abs(q.x) - 12., (q.y - hem(clamp(q.x, -12., 12.))) * .707);
+  return length(max(d, 0.)) + min(max(d.x, d.y), 0.);
+}
+float eyes(vec2 q) { return length(vec2(abs(q.x) - 5., q.y - 1.)) - 3.; }
+// One print of the ghost. n is 0, 1, or 2: each color lags a little further behind the sound.
+float print_(vec2 q, float n, float pull, float px) {
+  float th = n * 2.094 + time * .23, late = time - n * pull * .12;
+  q -= vec2(cos(th), sin(th)) * pull * 1.5;
+  q *= 1. - (n - 1.) * pull * .04;
+  q.y += sin(late * 1.1) * .7 * gene_prism_sway;
+  q = rot(sin(late * .7) * .09 * gene_prism_sway) * q;
+  q.x += sin(q.y * .32 - late * 2.4) * smoothstep(2., 18., q.y) * gene_prism_sway * (.5 + bass * .9); // the hem waves
+  float edge = body(q), v = smoothstep(px, -px, max(edge, -eyes(q)));
+  // The halo: the spectrum wrapped around the ghost, bass at the feet, the same on both sides.
+  float a = abs(atan(q.x, q.y - 3.)) / 3.14159, loud = 0.;
+  for (int k = -1; k < 2; k++) loud += fftAt(clamp(a * .8 + float(k) * .04, 0., 1.), n * .035) / 3.;
+  float out_ = 1.5 + gene_prism_halo * (loud * loud * 5.5 + .35 * sin(a * 18.85 - time * 1.4 - n * pull));
+  return max(v, smoothstep(px * 2.4, px * .8, abs(edge - out_)));
+}
+vec4 pixel(vec2 p) {
+  float px = 44. / min(u_res.x, u_res.y), pull = force();
+  vec2 q = (p - .5) * u_res * px + vec2(0., 3.3);
+  vec3 v = vec3(print_(q, 0., pull, px), print_(q, 1., pull, px), print_(q, 2., pull, px));
+  // Light adds up on a dark wall, and ink takes light away on a pale one.
+  float pale = step(.35, dot(ground, vec3(.3, .59, .11)));
+  return vec4(mix(ground + v * (1. - ground), ground * (1. - v), pale), 1.);
+}`);
+draw((w, h) => { num(`${Math.round(a.energy * 100)}%`, 0, 22); text('energy', 0, 34, { size: 8 }); });

@@ -14,7 +14,7 @@ let chords = `<[g3,b3,e4,g4]!2 [g3,c4,e4,g4] [f#3,a3,d4,f#4]
 
 pads: stack(
   // Strings that hold the chord, and open up a little every two bars.
-  note(chords).add(note("<0!3 12>/4")).s("supersaw").unison(4).detune("<.14!16 .22!24 .16!8>").spread(1).attack(.25).release(.6)
+  note(chords).s("supersaw").unison(4).detune("<.14!16 .22!24 .16!8>").spread(1).attack(.25).release(.6)
     .lpf("<500!2 700!2 950!2 1250!2 1500!4 1900!4 2600!8 3200!16 1700!4 900!4>").phaser(.12).phaserdepth("<0!8 .3!32 .2!8>").gain(.42),
   // Short bows, sixteenths on two strings, that dig in on the accents.
   note(chords).arp("[2,3]").struct("x*16").s("sawtooth").attack(.012).decay(.09).sustain(.1).release(.05).hpf(300)
@@ -29,7 +29,7 @@ fx: stack(
     .decay(.2).sustain(.12).release(.06).gain("<0!4 .24!4 .3!2 .36!2 .44!2 .52!2 .62!24 .42!4 .24!4>").mask("<0!4 1!44>"),
   // Neon: an arpeggio that lights up slowly and runs along the walls.
   note(chords).arp("<[0 1 2 3 2 1 2 3]*2!16 [0 2 1 3 2 0 3 1]*2!8 [3 1 2 0 3 2 1 2]*2!16 [0 1 2 3 2 1 2 3]*2!8>").add(note(12)).s("sawtooth").decay(.1).sustain(.05).release(.05)
-    .lpf("<0!8 500!2 700!2 950!2 1300!2 1700!4 2300!4 2900!8 3600!8 1800!2 1200!2 800!2 500!2>".mul(sine.slow(3).range(.7, 1.4))).lpq("<1!8 3!8 5!8 4!16 2!8>")
+    .lpf("<0!8 500!2 700!2 950!2 1300!2 1700!4 2300!4 2900!8 3600!8 1800!2 1200!2 800!2 500!2>".mul(sine.slow(3).range(.7, 1.4))).lpq("<1!8 2!8 3!8 2!16 1.5!8>")
     .gain("[.36 .2 .26 .2]*4").velocity("<0!8 .5!4 .7!4 .9!8 1!16 .8!4 .5!4>").pan(sway(1.5, "<.1!16 .3!8 .42!16 .2!8>")).mask("<0!8 1!40>"),
   // The hit: the chord in two octaves, over a low growl.
   stack(note(chords).add(note("0,12")).s("supersaw").unison(3).detune(.18).spread(1).lpf(3800).lpenv(-1.5).lpdecay(.3).decay(.5).sustain(0).gain(.22),
@@ -39,14 +39,14 @@ fx: stack(
   s("white*16").hpf(saw.rangex(700, 6000).slow(4)).decay(.09).sustain(0).gain(saw.range(0, .16).slow(4)).mask("<0!12 1!4 0!4 1!4 0!24>")
 ).delay(.28).delaysync(3/16).delayfeedback(.42).room(.35).roomsize(4).orbit(6)
 
-// The tune slides into each note. A second oscillator beats against the first, and the pair spreads as the tune goes on.
+// The tune, on a warm low lead, with a soft copy an octave up for shine. The pair spreads as the tune goes on.
 lead: note(`<[b5@4 ~ g5 e5@2] [g5@3 a5 b5@4] [c6@3 b5 g5@2 e5@2] [a5@4 f#5@2 d5@2]
   [e6@3 d6 b5@2 g5@2] [d6@3 b5@3 g5@2] [c6@3 b5 a5@2 e5@2] [f#5@3 b5@3 d#6@2]>`).layer(
-    x => x.s("supersaw").unison(3).detune("<.1!32 .2!16>").spread("<.3!32 .8!16>"),
-    x => x.add(note(-12)).s("pulse").pw(sine.range(.2, .5).slow(4)).velocity(.5)
-  ).penv(-3).pattack(.06).vib("5.5:.16").attack(.008).decay(.25).sustain(.65).release(.18)
-  .lpf("<0!24 1500!2 2000!2 2600!4 3600!8 0!8>".mul(perlin.range(.75, 1.35))).lpq(2.5).lpenv(.8).lpdecay(.2)
-  .delay(.4).delaysync(3/16).delayfeedback(.45).room(.35).roomsize(4).gain(.5).mask("<0!24 1!16 0!8>").orbit(4)
+    x => x.add(note(-12)).s("supersaw").unison(3).detune("<.1!32 .16!16>").spread("<.3!32 .8!16>"),
+    x => x.s("triangle").velocity(.32)
+  ).vib("5:.08").attack(.008).decay(.25).sustain(.65).release(.18)
+  .lpf("<0!24 1500!2 2000!2 2600!4 3600!8 0!8>".mul(perlin.range(.75, 1.35))).lpq(1.2).lpenv(.8).lpdecay(.2)
+  .delay(.22).delaysync(3/16).delayfeedback(.3).room(.35).roomsize(4).gain(.5).mask("<0!24 1!16 0!8>").orbit(4)
 
 let roots = note("<e1 e1 c2 d2 e1 g1 a1 b1>")
 bass: stack(
