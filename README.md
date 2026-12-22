@@ -253,7 +253,7 @@ Inside a sketch, `a` holds the audio features, `music` holds the clock and event
 - The track *Low gravity* was inspired by Hiroshige Tonomura and the incredible music for the NES version of *DuckTales*.
 - The track *Dark room* was inspired by Keith Ruggiero who created the score for [the 2013 film *Box*](https://www.youtube.com/watch?v=lX6JcybgDFo).
 
-The tracks and panels here are original, with two exceptions. *Day of wrath* is built on a public-domain tune: the theme of Elgar's *Enigma Variations* (1899). *Pipe dream* is built on Bach's Toccata and Fugue in D minor.
+The tracks and panels here are original, with two exceptions. *Day of wrath* is built on a public-domain tune: the theme of Elgar's *Enigma Variations* (1899). *Pipe dream* is built on Bach's Toccata and Fugue in D minor. Seven more are new arrangements of songs that Plasticmind first wrote in Scream Tracker and Impulse Tracker: *Submerge*, *Geranium dance*, *Quicksilver*, *Plasticmind overture*, *Transcendency*, *Emerald hill*, and *Sunset contemplation*.
 
 Most of the drawings are original, but there are a few that came from Wikimedia Commons:
 
