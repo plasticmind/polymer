@@ -3,7 +3,7 @@
 // Bars 1 to 8: strings, and a stab far away. 9 to 16: the break fades up through a filter. 17 to 24: the groove. 25 to 40: the tune. 41 to 48: it all falls back.
 setcpm(110/4)
 faders({ kick: 1.2, drums: 1.7, bass: 2.6, lead: 2, pads: .9, fx: 1.7 })
-evolve({ form: 48, harmony: 0, key: 0, notes: .4 })
+evolve({ harmony: 0, notes: .4 })
 
 // E minor: Em, Em, C, D, then Em, G, Am, and the B that turns it around.
 let chords = `<[g3,b3,e4,g4]!2 [g3,c4,e4,g4] [f#3,a3,d4,f#4]

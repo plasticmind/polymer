@@ -4,7 +4,7 @@
 setcpm(140/4)
 faders({ kick: 0.86, drums: 2.3, bass: 1.7, lead: 1.4, pads: 1.9, fx: 0.64 })
 // Each pass is 48 bars. Drift may change the key and the players, and it leaves the tune alone.
-evolve({ form: 48, harmony: 0, notes: 0, lead: .3, echo: 0, chorus: 0 })
+evolve({ harmony: 0, notes: 0, lead: .3, echo: 0, chorus: 0 })
 
 // Each breath comes on the downbeat, then the line sighs. The big drops are sevenths.
 // The last three bars start the tune again, as an echo that leads into the next section.

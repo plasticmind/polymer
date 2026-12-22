@@ -3,7 +3,7 @@
 // 25 to 40: the island, where the theme comes back in a major key. 41 to 48: engines off.
 setcpm(104/4)
 faders({ kick: 2, drums: 1.5, bass: 1.9, lead: 2.2, pads: .9, fx: 2.5 })
-evolve({ form: 48, harmony: 0, key: 0, notes: .3, lead: .4 })
+evolve({ harmony: 0, notes: .3, lead: .4 })
 
 let chords = `<[a3,d4,f4]!2 [bb3,d4,f4]!2 [a3,c4,f4]!2 [g3,c4,e4]!2
   [a3,d4,f4] [g3,bb3,eb4] [a3,d4,f4] [g3,bb3,eb4] [g3,bb3,d4]!2 [a3,c#4,e4]!2

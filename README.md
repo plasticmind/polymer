@@ -75,14 +75,14 @@ You can set the starting state in the URL: `?track=redline&palette=Sodium&seed=4
 
 ### Music that keeps changing
 
-A track plays as written for its first eight bars, and then it slowly drifts. One seed and slow Perlin curves decide every change: the key, the order of the chords, new notes from the same chord, octaves, drum fills, and which stems sit out.
+A track plays as written for its first eight bars, and then it slowly drifts. One seed and slow Perlin curves decide every change: the order of the chords, new notes from the same chord, octaves, drum fills, and which stems sit out.
 The sound changes too:
 
 - **Reverb and echo** swell and dry out. Before a new phrase, the last beat can ring out into the echo.
 - **Filters** open and close. The bar before a new phrase can lose its low end, so the next one lands harder.
 - **Chorus** widens the lead and the pads for a phrase at a time.
 - **A second voice** joins the lead in counterpoint. It has its own rhythm, moves against the tune, and sings only notes of the current chord.
-- **Bridges** drop the beat for eight bars, move to a neighboring key, and open up again before the beat returns.
+- **Bridges** drop the beat for eight bars, turn the filters down, and open up again before the beat returns.
 
 The line under the Drift slider says what is happening now.
 Nothing depends on what played before, so the same track, seed, and drift always give the same performance.
@@ -141,7 +141,7 @@ In a panel, `ramp(t)` returns the active gradient's color at `t`, from 0 to 1. I
 | Word | Effect |
 | --- | --- |
 | `faders({ kick: .8, lead: 2 })` | Sets stem levels. A stem that you leave out stays at 1. |
-| `evolve({ form: 48, harmony: 0, lead: .3 })` | Says how the track may drift. `form` is its length in bars. `key`, `harmony`, `notes`, and each stem take 0 (hold still) to 1. So do `space` (reverb), `echo`, `filter`, `chorus`, `counter` (the second voice), and `bridge`. `thin: 0` keeps every note of a running line. |
+| `evolve({ harmony: 0, notes: .5, lead: .3 })` | Says how the track may drift. `harmony` (the order of the chords), `notes`, and each stem take 0 (hold still) to 1. So do `space` (reverb), `echo`, `filter`, `chorus`, `counter` (the second voice), and `bridge`. `thin: 0` keeps every note of a running line. |
 | `drift(16).range(400, 4000)` | A smooth random signal that follows the seed and turns about every 16 bars. |
 | `.pump("3:5", .6)` | Ducks orbits 3 and 5 each time this pattern plays. |
 | `.acid(.7)` | Plays a resonant 303-style voice. |

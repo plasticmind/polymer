@@ -1,7 +1,7 @@
 // Something behind you / lo-fi chiptune / 112 bpm
 // It turned out to be friendly. A sunny tune on an old handheld with tired batteries.
 setcpm(112/4)
-evolve({ form: 32, harmony: 0, notes: .4, lead: .5 })
+evolve({ harmony: 0, notes: .4, lead: .5 })
 faders({ kick: 1.5, drums: 2.6, bass: 1.5, lead: 2.8, pads: .95, fx: 3 })
 
 // D major, one chord per bar. Bar 7 borrows its glow from the raised fourth, C# over G.

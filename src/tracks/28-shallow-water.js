@@ -3,7 +3,7 @@
 // Everything rolls in threes, and the bass walks down one step at a time.
 setcpm(66/4)
 faders({ kick: 1.5, drums: 2.2, bass: .85, lead: 1.3, pads: .8, fx: 1.6 })
-evolve({ form: 32, harmony: 0, key: 0, notes: 0, thin: .3, lead: .5 })
+evolve({ harmony: 0, notes: 0, thin: .3, lead: .5 })
 
 let chords = `<[eb3,bb3,eb4,g4,bb4] [d3,bb3,d4,f4,bb4] [c3,g3,eb4,g4,bb4] [ab2,eb3,c4,eb4,g4]
   [g3,bb3,eb4,g4,bb4] [ab3,c4,eb4,ab4,c5] [f3,c4,eb4,ab4,c5] [[bb2,f3,bb3,eb4,f4] [bb2,f3,bb3,d4,f4]]

@@ -2,7 +2,7 @@
 // Verse, lift, chorus, breakdown, chorus. Warm plucks, gated snare, big singable lead.
 setcpm(106/4)
 faders({ kick: 1.2, drums: 1, bass: 1.7, lead: 2.8, pads: 0.72, fx: 1.25 })
-evolve({ form: 48, harmony: 0, lead: .5 })
+evolve({ harmony: 0, lead: .5 })
 
 // Verse uses two chords. The chorus opens up to four.
 pads: chord("<Bm9!4 G^7!4 G^7 A Bm7 D G^7 A F#m7 Bm7>").voicing()

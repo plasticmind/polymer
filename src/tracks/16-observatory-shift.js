@@ -2,7 +2,6 @@
 // One chord loop and one long filter move. The patience is the point.
 setcpm(128/4)
 faders({ kick: 0.64, drums: 2.3, bass: 2.2, lead: 1.9, pads: 2, fx: 1 })
-evolve({ form: 48 })
 
 pads: note("<[f#3,a3,c#4,g#4] [d3,a3,c#4,f#4] [a2,e3,c#4,b4] [e3,g#3,b3,f#4]>/2")
   .struct("x ~ ~ x ~ ~ x ~ ~ x ~ ~ x ~ x ~")

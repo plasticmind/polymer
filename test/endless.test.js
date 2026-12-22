@@ -79,7 +79,7 @@ test('a bridge drops the beat for one phrase, and then the beat returns', () => 
 
 test('the second voice sings only notes of the chord', () => {
   const e = new Endless(5, 1);
-  e.next = { key: 0, harmony: 0 };
+  e.next = { harmony: 0 };
   e.perform(song());
   let sung = 0;
   for (let bar = 32; bar < 256; bar++) for (const h of e.second(bar)) {
@@ -105,5 +105,13 @@ test('effects stay within safe limits', () => {
     const v = h.value;
     assert.ok((v.room ?? 0) <= 0.9 && (v.delay ?? 0) <= 0.7 && (v.delayfeedback ?? 0) <= 0.75 && (v.pan ?? 0.5) >= 0 && (v.pan ?? 0.5) <= 1);
     assert.ok(Object.values(v).every((x) => typeof x !== 'number' || Number.isFinite(x)));
+  }
+});
+
+test('the key never changes', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const p = new Endless(seed, 1).perform(song());
+    const home = new Set(song().queryArc(0, 4).filter((h) => midiOf(h.value) !== undefined).map((h) => midiOf(h.value) % 12));
+    for (const h of p.queryArc(8, 264)) if (midiOf(h.value) !== undefined) assert.ok(home.has(Math.round(midiOf(h.value)) % 12), `seed ${seed}, bar ${+h.whole.begin}`);
   }
 });

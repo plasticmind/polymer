@@ -2,7 +2,7 @@
 // The part where the names roll by. Warm sevenths, a bass that won't sit still, and nowhere left to be.
 setcpm(116/4)
 faders({ kick: 1.4, drums: 2, bass: 1.9, lead: 2.6, pads: .9, fx: 1.5 })
-evolve({ form: 32, harmony: 0, key: 0, notes: .5, lead: .6 })
+evolve({ harmony: 0, notes: .5, lead: .6 })
 
 // F major, one chord to a bar: Bbmaj7, C7, Am7, Dm7, then Gm7, C7, Fmaj9, and the F7 that leads back.
 let chords = `<[a3,d4,f4,a4] [bb3,c4,e4,g4] [a3,c4,e4,g4] [a3,c4,d4,f4]

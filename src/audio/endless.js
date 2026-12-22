@@ -15,12 +15,11 @@ const GROUP = 4;
 const TONE = 1, LEVEL = 2, OCTAVE = 3, THIN = 4, VARY = 5, REST = 6, FILL = 7, SPACE = 8, ECHO = 9, CHORUS = 10, COUNTER = 11;
 // Other orders for the four chords of a group. The last one stays, because it leads on.
 const ORDERS = [[0, 2, 1, 3], [0, 0, 2, 3], [0, 1, 0, 3], [0, 2, 2, 3], [0, 1, 1, 3]];
-const MOVES = [5, -5, 3, -3, 2, -2];
 // Where a second voice plays in a bar, in 48ths.
 const RHYTHMS = [[0, 24], [12, 36], [0, 18, 36], [6, 18, 30, 42], [12, 24, 36]];
 const SECTION = 6; // phrases. Each section has room for one bridge.
 const DEFAULTS = {
-  form: 32, key: 1, harmony: 1, notes: 1, thin: 1,
+  harmony: 1, notes: 1, thin: 1,
   space: 1, echo: 1, filter: 1, chorus: 1, counter: 1, bridge: 1,
   kick: 1, drums: 1, bass: 1, lead: 1, pads: 1, fx: 1,
 };
@@ -61,20 +60,6 @@ export class Endless {
     return this.depth * clamp((cycle - 8) / 32);
   }
 
-  /** The key, in semitones from the original. It walks a step at the end of a form. */
-  key(cycle) {
-    const form = Math.max(16, this.settings.form);
-    let key = 0;
-    if (!this.settings.key) return key;
-    for (let n = 1; n <= Math.floor(cycle / form); n++) {
-      if (this.roll(101, n) > 0.3 + this.depth * 0.6) continue;
-      key += MOVES[Math.floor(this.roll(102, n) * MOVES.length)];
-      if (key > 5) key -= 12;
-      if (key < -6) key += 12;
-    }
-    return key;
-  }
-
   /** What the track itself does in these four bars: the chords, and which stems play. */
   group(g) {
     if (this.groups.has(g)) return this.groups.get(g);
@@ -105,7 +90,7 @@ export class Endless {
   }
 
   /**
-   * A bridge is one phrase without the beat, in a neighboring key, that opens up again.
+   * A bridge is one phrase without the beat, muffled at first, that opens up again.
    * It needs a kick on both sides, and something with a tune to carry it.
    */
   bridge(phrase) {
@@ -123,7 +108,7 @@ export class Endless {
     const amount = this.amount(cycle);
     const phrase = Math.floor(cycle / PHRASE);
     const { settings } = this;
-    const plan = { cycle, phrase, amount, key: this.key(cycle), bar: cycle, rest: -1, octave: [0, 0, 0, 0, 0, 0], thin: [], vary: [], chorus: [], echo: [], fill: false, bridge: 0, counter: false };
+    const plan = { cycle, phrase, amount, bar: cycle, rest: -1, octave: [0, 0, 0, 0, 0, 0], thin: [], vary: [], chorus: [], echo: [], fill: false, bridge: 0, counter: false };
     if (amount > 0.02 && cycle >= 0) {
       const g = Math.floor(cycle / GROUP);
       const { bars, long } = this.group(g);
@@ -137,10 +122,6 @@ export class Endless {
       const now = this.group(start).bars[0];
       if (this.bridge(phrase)) {
         plan.bridge = cycle % PHRASE + 1;
-        if (settings.key) {
-          plan.key += [5, -5, 3][Math.floor(this.roll(404, phrase) * 3)];
-          if (Math.abs(plan.key) > 6) plan.key -= 12 * Math.sign(plan.key);
-        }
       }
       // One stem can sit out for a phrase, if enough of the others are playing.
       if (now.size >= 4 && !plan.bridge) {
@@ -210,7 +191,7 @@ export class Endless {
     if (plan.rest === stem) return [];
     if (plan.bridge && (stem === KICK || (stem === DRUMS && plan.bridge <= 4))) return [];
     const note = midiOf(v);
-    if (amount <= 0.02 && !plan.key) return [hap];
+    if (amount <= 0.02) return [hap];
     const own = amount * this.settings[STEMS[stem]];
     const slot = Math.round((begin % 1) * 48);
     const two = plan.cycle % 2; // choices repeat every two bars, so a change is heard as a new riff
@@ -220,7 +201,7 @@ export class Endless {
 
     const next = { ...v };
     if (note !== undefined && typeof (v.note ?? v.freq) !== 'undefined') {
-      let move = plan.key;
+      let move = 0;
       if (slot && this.roll(302, stem, plan.phrase, two, slot) < (plan.vary[stem] ?? 0)) move += this.neighbor(note, begin + shift, this.roll(303, stem, plan.phrase, two, slot) < 0.5);
       const octave = plan.octave[stem];
       if (octave && note + move + octave > 47 && note + move + octave < 97) move += octave;
@@ -319,7 +300,7 @@ export class Endless {
           was = best.p;
           const begin = Fraction(cycle).add(Fraction(slot).div(48));
           const whole = new TimeSpan(begin, Fraction(cycle).add(Fraction(slots[i + 1] ?? 48).div(48)));
-          const v = { ...voice.value, note: was + plan.key, gain: (voice.value.gain ?? 0.8) * 0.65, pan: 1 - (voice.value.pan ?? 0.3) };
+          const v = { ...voice.value, note: was, gain: (voice.value.gain ?? 0.8) * 0.65, pan: 1 - (voice.value.pan ?? 0.3) };
           delete v.freq;
           if (v.cutoff) v.cutoff *= 0.7;
           const next = { ...v };
@@ -356,7 +337,6 @@ export class Endless {
     const said = plan.bridge ? [`bridge, bar ${plan.bridge} of ${PHRASE}`] : [];
     const { sung } = this.group(Math.floor(plan.cycle / GROUP));
     const heard = [LEAD, FX].filter((s) => sung.has(s) && s !== plan.rest);
-    if (plan.key) said.push(`key ${plan.key > 0 ? '+' : ''}${plan.key}`);
     if (plan.rest >= 0) said.push(`${STEMS[plan.rest]} rest${plan.rest === DRUMS || plan.rest === PADS ? '' : 's'}`);
     if (this.second(plan.cycle).length) said.push('second voice');
     for (const s of heard) if (plan.octave[s]) said.push(`${STEMS[s]} ${plan.octave[s] > 0 ? 'up' : 'down'} an octave`);

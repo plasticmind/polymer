@@ -51,8 +51,8 @@ export function makeGeneSignal(evolution) {
   };
 }
 
-/** evolve({ form: 48, harmony: 0, lead: .3 }) says how a track may change by itself. 0 holds something still.
- *  Also: key, notes, thin, space, echo, filter, chorus, counter, bridge, and the name of any stem. */
+/** evolve({ harmony: 0, notes: .5, lead: .3 }) says how a track may change by itself. 0 holds something still.
+ *  Also: notes, thin, space, echo, filter, chorus, counter, bridge, and the name of any stem. */
 export function makeEvolve(endless) {
   return (settings = {}) => {
     endless.next = settings;

@@ -4,7 +4,7 @@
 // Each section starts under the one before it, and leaves after the next one has begun.
 setcpm(142/4)
 faders({ kick: 0.8, drums: 2.3, bass: 1.7, lead: 1.3, pads: 1.2, fx: 1.5 })
-evolve({ form: 56, harmony: 0, notes: 0, thin: 0, lead: .4 })
+evolve({ harmony: 0, notes: 0, thin: 0, lead: .4 })
 
 const piano = (x) => x.s("triangle").fm(2.2).fmh(1).fmdecay(.09).fmsustain(.12).attack(.002).decay(.32).sustain(.08).release(.12)
 

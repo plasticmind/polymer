@@ -2,7 +2,7 @@
 // Speed 6, tempo 125: where every tracker song began. Four channels of melody, and an echo made by hand.
 setcpm(125/4)
 faders({ kick: 1, drums: 2.2, bass: 2.6, lead: 2.2, pads: .8, fx: 2 })
-evolve({ form: 32, harmony: 0, key: 0, notes: .4, lead: .5 })
+evolve({ harmony: 0, notes: .4, lead: .5 })
 
 // A tracker had no echo unit. You copied the channel three rows down, turned it low, and panned it away.
 const echo = register('echo3', (pat) => stack(pat, pat.late(3/16).velocity(.42).pan(.78), pat.late(6/16).velocity(.2).pan(.22)))
