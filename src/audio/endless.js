@@ -231,10 +231,14 @@ export class Endless {
     const wide = plan.chorus[stem];
     if (wide && note !== undefined) {
       // A supersaw is a chorus already, so it spreads. Anything else gets a second copy, slightly out of tune, on the other side.
-      if (v.s === 'supersaw') next.detune = (v.detune ?? v.n ?? 0.18) * (1 + wide);
+      if (v.s === 'supersaw') {
+        // Past a quarter of a semitone, a chord stops sounding wide and starts sounding out of tune.
+        const written = v.detune ?? v.n ?? 0.18;
+        next.detune = Math.max(written, Math.min(0.24, written * (1 + wide)));
+      }
       else {
         const [pan, gain] = [v.pan ?? 0.5, next.gain ?? 0.8];
-        const copy = { ...next, note: midiOf(next) + 0.05 + 0.07 * wide, pan: clamp(pan + 0.25), gain: gain * 0.6 };
+        const copy = { ...next, note: midiOf(next) + 0.04 + 0.04 * wide, pan: clamp(pan + 0.25), gain: gain * 0.6 };
         delete copy.freq;
         Object.assign(next, { pan: clamp(pan - 0.25), gain: gain * 0.88 });
         return [changed, new Hap(hap.whole, hap.part, copy, hap.context)];

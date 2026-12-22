@@ -4,7 +4,7 @@
 // The same four bars of harmony run under all of it: Bm7 Em7, A D, G Em7, F#m7 Bm7.
 setcpm(142/4)
 faders({ kick: 0.8, drums: 2.3, bass: 1.7, lead: 1.3, pads: 1.2, fx: 1.5 })
-evolve({ harmony: 0, notes: 0, thin: 0, lead: .4 })
+evolve({ harmony: 0, notes: 0, thin: 0, lead: .4, chorus: .3 })
 
 const piano = (x) => x.s("triangle").fm(2.2).fmh(1).fmdecay(.09).fmsustain(.12).attack(.002).decay(.32).sustain(.08).release(.12)
 // Pan from side to side: a slow swing, as wide as you say, from 0 to .5.
@@ -25,9 +25,9 @@ lead: stack(
   piano(note(`<[d5 f#4 b4 f#4 f#5 f#4 b4 f#4 e5 g4 b4 g4 b4 e4 g4 e4] [c#5 e4 a4 e4 e5 e4 a4 e4 d5 f#4 a4 f#4 a4 d4 f#4 d4]
     [b4 d4 g4 d4 d5 d4 g4 d4 g5 g4 b4 g4 e5 g4 b4 g4] [c#5 e4 a4 e4 a4 c#4 e4 c#4 b4 d4 f#4 d4 d5 f#4 b4 f#4]>`).add(note("<0!28 [0,12]!4 0!24>")))
     .lpf("<0!20 1200 1900 2800 3900 5000!8 0!24>").gain("<0!20 .14 .26 .4 .52 .6!8 0!24>").velocity("[1.08 .72 .84 .74]*4").pan("<.5!20 .66 .62 .58 .54 .5!32>").mask("<0!20 [1 0 1 1] 1!11 0!24>"),
-  // A voice that sings the tune of the song in long notes. It bends into each one.
-  note("<[d5@2 e5 b4] [c#5 e5 d5 a4] [b4 d5 g5 e5] [c#5 a4 b4 d5]>").s("supersaw").unison(3).detune(.18).spread(.7)
-    .penv(-1).pattack(.07).vib("5:.14").attack(.07).decay(.3).sustain(.75).release(.22)
+  // A voice that sings the tune of the song in long notes.
+  note("<[d5@2 e5 b4] [c#5 e5 d5 a4] [b4 d5 g5 e5] [c#5 a4 b4 d5]>").s("supersaw").unison(3).detune(.1).spread(.7)
+    .vib("5:.07").attack(.07).decay(.3).sustain(.75).release(.22)
     .lpf("<0!20 900 1100 1400 1700 2000!4 2400!4 0!12 2600!4 3400!6 2000 1100>".mul(perlin.slow(2).range(.75, 1.35))).lpq(1.5)
     .gain("<0!20 .1 .15 .2 .25 .3!4 .36!4 0!12 .34!4 .44!6 .3 .14>").mask("<0!20 1!12 0!12 1!12>"),
   // Its first bar stays behind, an echo that sinks into the low notes.
@@ -43,9 +43,10 @@ lead: stack(
 ).room(.5).roomsize(5).delay(.22).delaysync(3/16).delayfeedback(.4).orbit(4)
 
 fx: stack(
-  // The engine: one repeated note.
-  note("e5*16").s("square").decay(.08).sustain(.05).release(.04).lpf("<700 1000 1400 2000 2600!16 2400 2200 2000 1800 1500 1000 0!14 3600!14 2200 1000>")
-    .gain("[.62 .36 .46 .36]*4").velocity("<.6 .7 .8 .9 .8!16 .66 .55 .46 .38 .28 .14 0!14 .45!14 .28 .1>").pan(sway(2, .15)).mask("<1!26 0!14 1!16>"),
+  // The engine: two notes strike together, and one in the middle answers. It follows the chords, and it breathes, so it never sits still.
+  note(chords).arp("<[[1,3] 0 2 0]*4!4 [[1,3] 0 2 0 [2,3] 0 1 0]*2!4 [[1,3] 0 2 1 [2,3] 0 1 2]*2!48>").add(note(12)).s("pulse").pw(sine.range(.2, .48).slow(3)).decay(.09).sustain(.06).release(.05)
+    .lpf("<700 1000 1400 1900 2200!16 2000 1800 1600 1400 1100 800 0!14 2800!14 1700 800>".mul(sine.slow(1.5).range(.6, 1.3))).lpenv(1).lpdecay(.06)
+    .gain("[.6 .3 .42 .26]*4").velocity("<.5 .6 .7 .8 .7!16 .56 .46 .36 .28 .2 .1 0!14 .42!14 .26 .1>".mul(sine.slow(4).range(.45, 1.05))).pan(sway(3, .28)).mask("<1!26 0!14 1!16>"),
   // Speed of thought: bursts of notes twice as fast as the engine. Each one flares up, darts across the room, and is gone.
   note(chords).arp("<[0 1 2 3 2 1 3 2]*4 [3 2 1 0 1 2 3 1]*4 [0 2 1 3 0 3 1 2]*4>").add(note("<12 24 24 12 24>*4")).s("triangle")
     .attack(.002).decay(.055).sustain(0).release(.02).lpf(perlin.fast(3).range(1800, 8000))
@@ -65,17 +66,17 @@ fx: stack(
 
 pads: stack(
   // Strings, from wall to wall. One long swell from the first bar to the song, and another in the drop.
-  note(chords).s("supersaw").unison(4).detune("<.16!12 .22!12 .3!16 .26!16>").spread(1).attack(.16).release(.45)
+  note(chords).s("supersaw").unison(4).detune("<.12!24 .15!32>").spread(1).attack(.12).release(.16)
     .lpf("<480!4 650!4 850!4 1050!4 1250!4 1400 1550 1700 1850 2000!6 1600 1200 0!8 2600!8 3600!6 2200 900>")
     .gain("<.17!4 .21!4 .25!4 .28!4 .31!4 .33!4 .37!8 0!8 .42!14 .34 .2>").pan(sway(6, .1)).mask("<1!32 0!8 1!16>"),
   // High strings that open over the groove and drift around the song.
-  note(chords).arp("[1,2,3]").add(note(12)).s("supersaw").unison(3).detune(.3).spread(1).attack(.3).release(.6)
-    .lpf(perlin.range(1600, 4200).slow(2)).phaser(.3).phaserdepth(.4).gain("<0!12 .04!4 .07!4 .1!4 .15!8 0!8 .17!14 .1 .04>").pan(sway(5, .3)).mask("<0!12 1!20 0!8 1!16>"),
+  note(chords).arp("[1,2,3]").add(note(12)).s("supersaw").unison(3).detune(.1).spread(1).attack(.2).release(.2)
+    .lpf(perlin.range(1600, 4200).slow(2)).gain("<0!12 .04!4 .07!4 .1!4 .15!8 0!8 .17!14 .1 .04>").pan(sway(5, .3)).mask("<0!12 1!20 0!8 1!16>"),
   // The same chords as a groove. They step out of the wall, and back into it before the song.
   note(chords).struct("[x ~ ~ ~ x ~ x ~]*2").s("supersaw").unison(3).detune(.2).spread(.8).decay(.14).sustain(.12).release(.08)
     .lpf("<0!12 500 750 1050 1400 1700 2000 2200 2100 1700 1300 900 600 0!32>").lpq("<1!16 2 2.5 3 3 2.5 2 1 1 1!32>")
     .gain("<0!12 .2 .28 .36 .42 .46!4 .4 .3 .2 .1 0!32>").mask("<0!12 1!12 0!32>"),
-  note("<[b2,f#3,b3]!4 [[b2,f#3,a3,d4] [a2,e3,g3,c#4]] [[b2,f#3,a3,d4] [e3,g3,b3,d4]] [[b2,f#3,a3,d4] [a2,e3,g3,c#4] [d3,f#3,a3,d4] [b2,f#3,a3,d4]] [[c3,g3,d4,e4]@3 ~]>").s("supersaw").unison(5).detune(.28).spread(1).attack(.05).release(.1)
+  note("<[b2,f#3,b3]!4 [[b2,f#3,a3,d4] [a2,e3,g3,c#4]] [[b2,f#3,a3,d4] [e3,g3,b3,d4]] [[b2,f#3,a3,d4] [a2,e3,g3,c#4] [d3,f#3,a3,d4] [b2,f#3,a3,d4]] [[c3,g3,d4,e4]@3 ~]>").s("supersaw").unison(4).detune(.16).spread(1).attack(.05).release(.1)
     .lpf("<750 800 950 1200 1600 2200 3000 4200>").gain(.36).mask("<0!32 1!8 0!16>")
 ).room(.65).roomsize(6).orbit(5)
 
