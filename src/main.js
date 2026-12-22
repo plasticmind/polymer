@@ -1002,6 +1002,9 @@ function frame(t) {
 await Promise.all([document.fonts.load('300 24px Rajdhani'), document.fonts.load('12px "Share Tech Mono"')]);
 applyPalette(params.get('palette') ?? store.get('palette') ?? palettes[0].name);
 loadTrack(params.get('track') ?? store.get('last') ?? tracks[0].id, { play: false, save: false });
+// The page shows before this code arrives, so Play waits until a tap can do something.
+$('play').textContent = 'Play';
+$('play').disabled = false;
 adapt();
 requestAnimationFrame(frame);
 // Compile the shader panels now, so the first one to appear does not hold up a beat.
