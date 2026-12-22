@@ -3,9 +3,15 @@
 A lab for live-coded music and the pictures it draws. You write [Strudel](https://strudel.cc) patterns on the left.
 A wall of small instruments reads the sound and redraws itself.
 
+**[Open Polymer](https://plasticmind.com/labs/polymer/)** in your browser, or run your own copy.
+
+![The Polymer lab: a code editor beside a wall of animated panels](site/preview.webp)
+
 ## Run it
 
 ```sh
+git clone https://github.com/plasticmind/polymer.git
+cd polymer
 npm install
 npm run dev
 ```
@@ -245,9 +251,10 @@ Most of the drawings are original. These come from Wikimedia Commons:
 
 ## Publish
 
-The lab is live at <https://plasticmind.com/labs/polymer/>. To publish the current version, commit your changes, and then run this command:
+The lab is live at <https://plasticmind.com/labs/polymer/>. To publish the current version, commit your changes, and then run these commands:
 
 ```sh
+git push
 scripts/deploy-lab.sh
 ```
 

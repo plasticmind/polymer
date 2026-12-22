@@ -5,3 +5,5 @@ dist/
 .DS_Store
 # Reference videos by other people
 docs/
+# Tracks that aren't ready to share
+backlog/

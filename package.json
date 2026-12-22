@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
+  "homepage": "https://plasticmind.com/labs/polymer/",
+  "repository": "github:plasticmind/polymer",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
