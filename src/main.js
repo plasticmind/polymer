@@ -1,5 +1,5 @@
 import { StrudelMirror, codemirrorSettings, compartments } from '@strudel/codemirror';
-import { ColorPool, palettes, rgbToHex, ROLES } from './color.js';
+import { contrast, ColorPool, palettes, rgbToHex, ROLES } from './color.js';
 import { createShelf, fromLink, gradients, paletteFrom, imageStops, pack } from './gradients.js';
 import { createArt, readPhoto } from './art.js';
 import { clamp, mulberry32 } from './rng.js';
@@ -374,6 +374,9 @@ function paintTheme() {
   style.setProperty('--ground', pool.ground);
   ROLES.forEach((r, i) => style.setProperty(`--${r}`, pool.hex[i]));
   style.setProperty('--ink', pool.ink);
+  // Text on the active color: whichever of the two text colors reads better there.
+  const hot = pool.hex[ROLES.indexOf('hot')];
+  style.setProperty('--on-hot', contrast(hot, pool.ground) >= Math.min(4.5, contrast(hot, pool.ink)) ? pool.ground : pool.ink);
   document.documentElement.classList.toggle('paper', !pool.isDark);
   renderer.glow = pool.isDark ? 0.4 : 0;
 }

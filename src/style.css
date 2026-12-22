@@ -5,7 +5,7 @@
 
 :root {
   --ground: #101111; --ink: #f2f2f0; --deep: #0a5a72; --main: #088aae; --light: #4cc9ee;
-  --dim: #3b3c3c; --grey: #8e9090; --hot: #ff4208; --warm: #f3e3a6;
+  --dim: #3b3c3c; --grey: #8e9090; --hot: #ff4208; --on-hot: #101111; --warm: #f3e3a6;
   --mono: 'Share Tech Mono', ui-monospace, monospace;
   --num: 'Rajdhani', sans-serif;
   --text: 13px; --small: 12px; --control: 28px;
@@ -27,7 +27,7 @@ button:active { background: var(--deep); }
 button:disabled { color: var(--dim); border-color: var(--dim); background: var(--ground); cursor: default; }
 .primary { background: var(--ink); color: var(--ground); border-color: var(--ink); }
 .primary:hover { background: var(--light); border-color: var(--light); }
-button.on, [aria-pressed='true'] { background: var(--hot); border-color: var(--hot); color: var(--ground); }
+button.on, [aria-pressed='true'] { background: var(--hot); border-color: var(--hot); color: var(--on-hot); }
 :focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 .spacer { flex: 1; }
 
@@ -64,9 +64,11 @@ input[type='range']::-moz-range-thumb { width: 8px; height: 16px; background: va
 #drift-now { display: block; padding: 6px 8px; font-size: var(--small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabs { background: var(--ground); display: flex; align-items: stretch; height: 34px; border-bottom: 1px solid var(--dim); flex: none; }
 .tabs button { border: 0; height: auto; padding: 0 14px; position: relative; }
-.tabs [role='tab'] { color: var(--grey); }
-.tabs [aria-selected='true'] { color: var(--ink); }
-.tabs [aria-selected='true']::after { content: ''; position: absolute; inset: auto 8px -1px; border-bottom: 2px solid var(--hot); }
+.tabs [role='tab'] { padding: 0 20px; border-right: 1px solid var(--dim); color: var(--ink); }
+.tabs [role='tab'][aria-selected='true'] { background: var(--hot); border-color: var(--hot); color: var(--on-hot); }
+.tabs [role='tab']:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.tabs [role='tab'][aria-selected='true']:focus-visible { outline-color: var(--on-hot); }
+@media (forced-colors: active) { .tabs [role='tab'][aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 [role='tabpanel']:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 #panel:not([hidden]) { overflow-y: auto; }
 #sound-code { flex: 1; min-height: 0; overflow: auto; background: var(--ground) !important; font-size: 13px !important; }
