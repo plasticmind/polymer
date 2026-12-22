@@ -1,8 +1,9 @@
 // Arrivals / cinematic minimal / 96 bpm
 // A station at the hour when the light comes in low. Everyone is hurrying, and one person has stopped to look up.
+// The palette is a room with real things in it: felt on piano hammers, breath in a pipe, and bows that shake.
 // 1 to 8: a piano. 9 to 16: strings, and a pulse you feel more than hear. 17 to 31: the crowd. 32: a held breath. 33 to 40: the light. 41 to 56: all of it. 57 to 64: the piano again.
 setcpm(96/4)
-faders({ kick: 1.15, drums: 1.35, bass: .85, lead: 1.05, pads: 1.7, fx: 2.6 })
+faders({ kick: 1.15, drums: 1.35, bass: .85, lead: 1.05, pads: 1.7, fx: 4.2 })
 evolve({ harmony: 0, notes: 0, thin: .3, lead: .3 })
 
 const piano = (x) => x.s("triangle").fm(1.6).fmh(1).fmdecay(.12).fmsustain(.08).attack(.003).decay(.5).sustain(.1).release(.3)
@@ -20,23 +21,25 @@ lead: stack(
   piano(note(chords).arp("<[0 2 3 1 2 3 0 2]*2!8 [0 2 3 1 2 3 0 2]*2!8 [0 1 3 2 1 3 0 3]*2!8 [3 1 2 0 3 1 2 3]*2!8 [0 ~ 2 ~ 3 ~ 2 ~]*2!8 [0 1 3 2 1 3 0 3]*2!8 [3 1 2 0 3 1 2 3]*2!8 [0 2 3 1 2 3 0 2]*2!8>"))
     .lpf("<1100!4 1400!4 1700!8 2100!8 2600!8 1500!8 2800!8 3400!8 1800!4 1200!4>").gain("[.62 .4 .46 .56 .4 .46 .54 .42]*2").velocity(hand).pan(sway(5, .1)),
   piano(note(chords).arp("<[~ 3 ~ ~ 2 ~ ~ 3]!4 [~ 3 ~ 2 ~ ~ 3 ~]!4>").add(note(12))).lpf("<1800!16 2600!16 2000!8 3400!16 1800!8>").gain(.34).velocity("<0!8 .5!8 .8!8 1!8 .8!8 1!16 .7!4 .4!4>").pan(sway(3, "<.2!16 .32!48>")).mask("<0!8 1!56>"),
+  // Felt: the soft knock of each hammer. You hear it when the room is quiet.
+  s("pink").struct("<[x ~ x x ~ x x ~]*2!32 [x ~ x ~ x ~ x ~]!8 [x x x x x ~ x x]*2!24>").bpf(perlin.fast(6).range(320, 900)).bpq(1.5).attack(.001).decay(.03).sustain(0).gain("<.5!8 .36!8 .2!16 .4!8 0!16 .5!8>").pan(sway(5, .1)).mask("<1!24 0!8 1!8 0!16 1!8>"),
   // The tune, in long notes that swell. It waits a while before it speaks.
-  note("<[f#5@6 e5@2] [e5@6 a4@2] [d5@4 f#5@4] [b4@6 d5@2] [a5@6 f#5@2] [g5@4 e5@4] [d5@6 b4@2] [d5@4 c#5@4]>").s("supersaw").unison(3).detune(.16).spread(.7).attack(.35).decay(.5).sustain(.8).release(.6).vib("4.6:.1")
+  note("<[f#5@6 e5@2] [e5@6 a4@2] [d5@4 f#5@4] [b4@6 d5@2] [a5@6 f#5@2] [g5@4 e5@4] [d5@6 b4@2] [d5@4 c#5@4]>").layer(x => x.s("sawtooth").velocity(.8), x => x.s("triangle").worn(.15).pan(.35)).attack(.35).decay(.5).sustain(.8).release(.6).vib("4.6:.1")
     .lpf("<0!24 900!4 1200!4 1500!4 2000!4 1900!8 2600!8 1100!4 700!4>").gain("<0!24 .16!2 .22!2 .28!4 .4!8 .36!8 .44!8 .28!4 .14!4>").mask("<0!24 1!40>")
 ).delay(.28).delaysync(3/16).delayfeedback(.42).room(.6).roomsize(5).orbit(4)
 
 pads: stack(
-  // Strings that lean into the end of every bar. A little drive gives them teeth, and a phaser turns slowly inside them.
-  note(chords).s("supersaw").unison(3).detune("<.14!16 .22!16 .3!8 .26!16 .16!8>").spread(1).attack("<.7!16 .35!16 .8!8 .12!16 .7!8>").decay(.6).sustain(.75).release(.6).hpf(170)
-    .distort("<0!16 .5!16 .3!8 .9!16 .2!8>:.5").phaser("<.12!16 .2!16 .1!8 .3!16 .12!8>").phaserdepth("<.2!16 .45!16 .6!8 .55!16 .3!8>")
-    .lpf("<400!8 600!4 850!4 1100!8 1600!7 700 1800!4 3000!4 2600!8 3600!8 1200!4 550!4>".mul(sine.slow(7).range(.8, 1.25))).lpattack(.6).lpenv(1.2).lpq("<1!16 2!16 3!8 2.5!16 1!8>")
+  // Strings that lean into the end of every bar. The filter bites at the front of each chord, and a phaser turns slowly inside them.
+  note(chords).s("supersaw").unison(2).detune("<.12!16 .16!16 .2!8 .18!16 .12!8>").spread(1).attack("<.7!16 .35!16 .8!8 .12!16 .7!8>").decay(.6).sustain(.75).release(.3).hpf(170)
+    .phaser("<.12!16 .2!16 .1!8 .3!16 .12!8>").phaserdepth("<.2!16 .45!16 .6!8 .55!16 .3!8>")
+    .lpf("<400!8 600!4 850!4 1100!8 1600!7 700 1800!4 3000!4 2600!8 3600!8 1200!4 550!4>".mul(sine.slow(7).range(.8, 1.25))).lpattack("<.6!16 .2!16 .6!8 .05!16 .5!8>").lpenv("<1.2!16 1.6!16 1.4!8 2.4!16 1!8>").lpq("<1!16 2.5!16 3!8 4!16 1!8>")
     .gain("<.05!4 .08!4 .13!4 .16!4 .2!4 .24!4 .3!7 .12 .22!4 .34!4 .46!16 .22!4 .1!4>"),
   // The bows dig in: short, hard strokes in threes and twos that push against the drums.
-  note(chords).struct("<[x ~ ~ x ~ ~ x ~ x ~ ~ x ~ ~ x x] [x ~ ~ x ~ ~ x ~ ~ x ~ x x ~ x ~]>").s("supersaw").unison(2).detune(.18).spread(.9).attack(.006).decay(.13).sustain(.12).release(.07).hpf(260)
-    .lpf("<0!16 700!4 1000!4 1500!4 2000!3 500 0!8 2200!4 2800!4 3400!4 4200!4 1200!4 0!4>").lpenv(2).lpdecay(.1).lpq(2).distort("<.4!32 1!32>:.5")
-    .gain("[.4 .3 .3 .36]*4").velocity("<0!16 .25!4 .4!4 .5!4 .65!3 .2 0!8 .9!4 1!12 .35!4 0!4>").pan(sway(3, "<.2!32 .4!32>")).mask("<0!16 1!16 0!8 1!20 0!4>"),
-  // High strings for the light.
-  note(chords).arp("[1,2,3]").add(note(12)).s("supersaw").unison(2).detune(.28).spread(1).attack(.9).release(.8).lpf(perlin.range(1800, 4600).slow(5)).pan(sway(7, .25))
+  note(chords).arp("[0,2,3]").struct("<[x ~ ~ x ~ ~ x ~ x ~ ~ x ~ ~ x x] [x ~ ~ x ~ ~ x ~ ~ x ~ x x ~ x ~]>").add(note(rand.range(-.07, .07))).s("sawtooth").attack(.006).decay(.13).sustain(.12).release(.07).hpf(260)
+    .lpf("<0!16 700!4 1000!4 1500!4 2000!3 500 0!8 2200!4 2800!4 3400!4 4200!4 1200!4 0!4>").lpenv(2.6).lpdecay(.1).lpq(3)
+    .gain("[.4 .3 .3 .36]*4").velocity("<0!16 .25!4 .4!4 .5!4 .65!3 .2 0!8 .9!4 1!12 .35!4 0!4>").pan(rand.range(.12, .88)).mask("<0!16 1!16 0!8 1!20 0!4>"),
+  // High strings for the light. The bows shake faster as it gets brighter.
+  note(chords).arp("[1,3]").add(note(12)).add(note(rand.range(-.05, .05))).s("sawtooth").tremolo("<6!32 7!4 8.5!4 10!16 6!8>").tremolodepth("<.3!32 .6!8 .75!16 .4!8>").attack(.7).release(.4).lpf(perlin.range(1800, 4600).slow(5)).pan(sway(7, .25))
     .gain("<0!24 .06!4 .1!4 .16!4 .26!4 .14!8 .24!8 .12!4 .04!4>").mask("<0!24 1!40>")
 ).delay("<.1!16 .22!16 .4!8 .25!16 .2!8>").delaysync(3/16).delayfeedback(.4).room("<.7!16 .5!16 .8!8 .5!16 .75!8>").roomsize(6).orbit(5)
 
@@ -50,6 +53,8 @@ fx: stack(
   // The crowd: quick, quiet notes that cross the hall.
   note(chords).arp("<[0 1 2 3 1 2 3 2]*2!8 [3 2 1 2 0 2 1 3]*2!8>").add(note("<12 12 24 12>")).s("triangle").attack(.003).decay(.09).sustain(0).release(.04).lpf(perlin.fast(2).range(1500, 5000))
     .gain("[.4 .22 .3 .22]*4").velocity("<0!16 .35!4 .55!4 .75!8 .35!8 .8!8 1!8 .5!4 .2!4>").pan(perlin.fast(4).range(.05, .95)).mask("<0!16 1!48>"),
+  // Breath in a pipe: noise, tuned to the top of each chord.
+  s("pink").attack(.6).decay(.8).sustain(.6).release(1.2).bpf("<740 659 587 494 740 659 587 659>").bpq(24).gain("<.5!8 .8!8 .5!16 1.6!8 .7!16 1!8>").pan(sway(6, .35)),
   // Dust in the light.
   s("pink").attack(1.2).release(1.4).lpf(perlin.range(700, 2400).slow(3)).gain("<.05!32 .09!8 .05!24>").pan("<.3 .7>"),
   // A breath in before each new part.

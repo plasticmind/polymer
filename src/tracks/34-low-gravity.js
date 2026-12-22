@@ -1,8 +1,9 @@
 // Low gravity / chiptune / 150 bpm
 // A small ship, a bright gray desert, and nobody else for miles. An arpeggio like starlight, a bass that goes for a walk, and a lead that sings.
+// The palette is an old console and a lot of empty sky: hollow waves, falling comets, and a radio that loses the signal.
 // 1 to 8: starlight, and the bass sets off. 9 to 24: the tune. 25 to 32: the climb. 33 to 40: floating. 41 to 56: the tune again, in two voices. 57 to 64: home.
 setcpm(150/4)
-faders({ kick: 2.6, drums: 6, bass: 1.05, lead: 1.7, pads: 1.05, fx: 2 })
+faders({ kick: 2.4, drums: 6, bass: 1.05, lead: 1.7, pads: 0.65, fx: 2.4 })
 evolve({ harmony: 0, notes: 0, thin: 0, lead: .2, counter: 0 })
 
 // Pan from side to side: a slow swing, as wide as you say, from 0 to .5.
@@ -16,12 +17,17 @@ let part2 = "<[a3,c4,d4,f4] [b3,d4,e4,g4] [c4,f4,g4,a4] [d4,g4,a4,b4] [a3,c4,d4,
 const form = (one, two) => stack(one.mask("<1!24 0!8 1!32>"), two.mask("<0!24 1!8 0!32>"))
 const chords = form(note(part1), note(part2))
 
-// Starlight: four notes up through two octaves and back, sixteen to the bar. A quieter twin answers from the other side.
+// Starlight: four notes up through two octaves and back, sixteen to the bar. It wanders from one side of the sky to the other.
 fx: chords.arp("<[0 1 2 3 0 1 2 3 3 2 1 0 3 2 1 0] [0 2 1 3 0 2 1 3 3 1 2 0 3 1 2 0]>").add(note("[0!4 12!8 0!4]"))
   .s("pulse").pw("<.125!8 .25!16 .125!8 .5!8 .25!16 .125!8>").attack(.002).decay(.08).sustain(.12).release(.04)
   .lpf("<1400!2 2000!2 2800!2 3800!2 3400!16 5200!8 1200!2 1700!2 2400!2 3400!2 4200!16 3000!2 2200!2 1500!2 1000!2>").gain("[.5 .32 .38 .32]*4").velocity("<.7!2 .85!2 1!4 .62!16 .8!8 .9!8 .62!16 .8!4 .6!4>")
-  .pan(sway(4, "<.15!8 .3!16 .4!16 .3!16 .15!8>")).off(3/32, x => x.velocity(.4).pan(sway(4, "<-.15!8 -.3!16 -.4!16 -.3!16 -.15!8>")))
-  .delay(.3).delaysync(3/16).delayfeedback(.4).room(.3).roomsize(3).orbit(6)
+  .pan(sway(4, "<.15!8 .3!16 .4!16 .3!16 .15!8>").add("<0 .05 -.05 0>*16")).delay("<.3!32 .5!8 .3!16 .45!8>").delaysync(3/16).delayfeedback("<.4!32 .6!8 .4!16 .55!8>").room(.3).roomsize(3).orbit(6)
+
+// Comets: a note that falls out of the sky every few bars, and the radio that tries to follow it.
+sky: stack(
+  chords.arp("<[~ ~ ~ 3] ~ ~ [~ 2 ~ ~] ~ [3 ~ ~ ~] ~ ~>").add(note(12)).s("pulse").pw(.5).penv(14).pdecay(.5).decay(.55).sustain(0).lpf(3000).gain("<.3!8 .16!24 .4!8 .16!16 .34!8>").pan("<.1 .9 .3 .7>"),
+  s("white").struct("<~ [x*8 ~] ~ ~ ~ ~ [~ x*12] ~>").bpf(perlin.fast(4).range(900, 3600)).bpq(5).crush(3).decay(.05).sustain(0).gain("<.3!8 .1!24 .5!8 .1!16 .35!8>").pan(rand)
+).delay(.5).delaysync(3/16).delayfeedback(.6).room(.5).orbit(6)
 
 // The lead: two pulse waves, a hair apart, with a warm octave underneath.
 const one = `<[e5@3 c5 g5@4] [f5 e5 d5@2 b4@4] [d5@3 e5 g5@4] [e5@2 c5@2 a4@4] [a4@2 d5@2 f5@3 e5] [d5@3 g5 b5@4] [c6@6 b5 g5] [e5@4 g#5@2 b5@2]>`
@@ -45,8 +51,8 @@ bass: form(note(`<[f2 a2 c3 f3 e3 c3 a2 f2] [g2 b2 d3 g3 f3 d3 b2 g2] [e2 g2 b2 
   .layer(x => x.s("triangle").gain(.8), x => x.s("sawtooth").lpf("<300!4 420!4 700!16 950!8 380!8 800!16 450!4 300!4>").lpenv(1.2).lpdecay(.08).gain(.3))
   .attack(.004).decay(.2).sustain(.55).release(.04).clip(.88).velocity("<0!2 .4!2 .65!2 .85!2 1!24 .7!8 1!16 .8!4 .5!4>").mask("<0!2 1!62>").orbit(3)
 
-// Soft strings, so the old chip has a sky around it.
-pads: chords.s("supersaw").unison(3).detune(.22).spread(1).attack(.25).release(.5).hpf(220).lpf("<500!4 700!4 1000!16 1600!8 1300!4 2000!4 1400!16 1000!4 600!4>").gain("<.14!4 .2!4 .24!16 .32!8 .42!8 .28!16 .3!4 .2!4>")
+// A slow, hollow choir of pulse waves, so the old chip has a sky around it.
+pads: stack(chords.arp("[0,2]").pan("<.12 .2>"), chords.arp("[1,3]").pan("<.88 .8>")).s("pulse").pw(sine.range(.1, .5).slow(6)).worn(slider(.2, 0, 1)).attack(.25).release(.3).hpf(220).lpf("<500!4 700!4 1000!16 1600!8 1300!4 2000!4 1400!16 1000!4 600!4>").gain("<.14!4 .2!4 .24!16 .32!8 .42!8 .28!16 .3!4 .2!4>")
   .room(.6).roomsize(5).orbit(5)
 
 kick: s("<[bd ~ ~ bd ~ ~ bd ~]!24 [bd ~ bd ~ bd ~ bd ~]!8 [bd ~ ~ ~]!8 [bd ~ ~ bd ~ ~ bd ~]!24>").bank("RolandTR808").lpf("<200!5 400 900 2500 5000!24 400!4 700!2 1600 3500 5000!16 2000!2 900!2 400!2 200!2>")

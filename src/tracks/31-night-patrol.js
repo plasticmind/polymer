@@ -1,8 +1,9 @@
 // Night patrol / dark synthwave / 104 bpm
 // Something large is moving through the city. Strings circle, a bass marches, and the brass gives the order.
+// The palette is a police chase on videotape: hollow pulse waves, radio chatter, and a drum room with the door shut.
 // 1 to 8: strings in the distance. 9 to 16: the engine fades up. 17 to 32: the march. 33 to 40: it passes overhead. 41 to 56: the whole fleet. 57 to 64: tail lights.
 setcpm(104/4)
-faders({ kick: .8, drums: 1.8, bass: 1.05, lead: 2, pads: 1.3, fx: 1.7 })
+faders({ kick: .8, drums: 1.8, bass: 1.05, lead: 2, pads: 1.3, fx: 2.7 })
 evolve({ harmony: 0, notes: 0, thin: .2, lead: .4 })
 
 // Pan from side to side: a slow swing, as wide as you say, from 0 to .5.
@@ -14,7 +15,7 @@ let roots = "<c2 bb1 ab1 f1 c2 eb2 db2 g1>"
 
 pads: stack(
   // The strings that circle, from the first bar to the last.
-  note(chords).arp("<[0 1 2 1 3 1 2 1]*2!4 [0 2 1 2 3 2 1 2]*2!4>").s("supersaw").unison(3).detune("<.1!16 .16!16 .14!8 .22!16 .12!8>").spread(.7).attack(.012).decay(.12).sustain(.22).release(.07)
+  note(chords).arp("<[0 1 2 1 3 1 2 1]*2!4 [0 2 1 2 3 2 1 2]*2!4>").s("pulse").pw(sine.range(.12, .46).slow(7)).worn(slider(.18, 0, 1)).jux(x => x.add(note(.07)).late(1/96)).attack(.012).decay(.12).sustain(.22).release(.07)
     .lpf("<600!2 750!2 950!2 1200!2 1400!4 1700!4 2000!8 2400!8 1500!4 2200!4 3200!8 4000!8 2200!2 1500!2 1000!2 650!2>".mul(sine.slow(5).range(.8, 1.25))).lpq("<1!16 1.6!16 2.4!8 1.6!16 1!8>")
     .gain("[.5 .3 .36 .3 .44 .3 .36 .32]*2").velocity("<.6!4 .75!4 .85!8 .8!16 1!8 .85!16 .75!4 .55!4>").pan(sway(4, "<.1!16 .2!16 .4!8 .25!16 .1!8>")),
   // Long chords, wide and dark.
@@ -46,9 +47,14 @@ lead: stack(
 
 fx: stack(
   // Searchlights: an arpeggio that sweeps from wall to wall.
-  note(chords).arp("<[3 2 1 0]*4!4 [0 2 1 3]*4!4>").add(note(12)).s("sawtooth").decay(.09).sustain(.04).release(.05)
+  note(chords).arp("<[3 2 1 0]*4!4 [0 2 1 3]*4!4>").add(note(12)).s("sawtooth").crush("<16!16 8!16 5!8 10!16 6!8>").decay(.09).sustain(.04).release(.05)
     .lpf("<0!16 700!4 1000!4 1400!4 1900!4 1200!4 2000!4 2400!8 3400!8 1400!4 700!4>".mul(sine.slow(2).range(.6, 1.5))).lpq("<1!16 3!16 5!8 4!16 2!8>").gain("[.4 .22 .3 .22]*4").velocity("<0!16 .45!4 .65!4 .8!8 1!8 .9!16 .6!4 .3!4>")
     .pan(sway(1, "<.1!16 .3!16 .45!24 .25!8>")).mask("<0!16 1!48>"),
+  // Radio chatter: broken words on a bad channel. Someone answers from the other side.
+  note(chords).arp("<[~ 2 [3 3] ~ ~ 1 ~ ~] ~ [~ ~ ~ [2 2 2] ~ 3 1 ~] ~>").add(note(12)).s("square").vowel("<i e a e>").crush("<4 5 3 4>").decay(.07).sustain(.1).release(.02).hpf(900).lpf(3600)
+    .gain("<.12!16 .2!16 .34!8 .2!16 .3!8>").pan("<.06 .5 .94 .5>").room(.2),
+  // Sirens, very far away. They rise and fall behind the buildings.
+  note("<g4 ~ ~ ~ eb4 ~ ~ ~>").s("triangle").penv("<5 -4>").pattack(1.6).attack(.7).decay(1).sustain(.4).release(1.4).tremolo(5).tremolodepth(.4).lpf(1100).gain("<.16!16 .08!16 .24!8 .08!16 .2!8>").pan(sway(6, .45)),
   // Machinery: a low growl at the start of each phrase, that rises out of nothing.
   note("<c2 ~!3>").s("sawtooth").attack(.8).release(1.2).distort("2:.35").lpf(sine.rangex(160, 700).slow(4)).lpq(5).gain("<.1!8 .16!8 .2!16 .24!8 .22!16 .16!8>"),
   s("white*16").hpf(saw.rangex(600, 7000).slow(4)).decay(.08).sustain(0).gain(saw.range(0, .16).slow(4)).mask("<0!12 1!4 0!20 1!4 0!24>")
