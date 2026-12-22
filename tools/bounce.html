@@ -100,6 +100,7 @@ async function bounce() {
   let peak = 0; for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
   const per = Math.floor(L.length / cycles);
   const sections = []; for (let c = 0; c + 4 <= cycles; c += 4) sections.push(db(rms(L, c * per, (c + 4) * per)));
+  const bars = Array.from({ length: cycles }, (_, c) => db(rms(L, c * per, (c + 1) * per)));
   // Spectral balance from the last eight cycles.
   const bands = { sub: [20, 70], bass: [70, 220], lowmid: [220, 700], mid: [700, 2500], high: [2500, 7000], air: [7000, 16000] };
   const tail = L.slice(per * Math.max(0, cycles - 8));
@@ -129,7 +130,7 @@ async function bounce() {
     }
   }
   let l = 0, m = 0; for (let i = 0; i < L.length; i += 3) { l += (L[i] - R[i]) ** 2; m += (L[i] + R[i]) ** 2; }
-  return { id: track.id, bpm: cps * 240, speed, voices: Math.round(voices / cycles), rms: db(rms(L)), peak: db(peak), width: +(l / m).toFixed(2), sections, balance, treble,
+  return { id: track.id, bpm: cps * 240, speed, voices: Math.round(voices / cycles), rms: db(rms(L)), peak: db(peak), width: +(l / m).toFixed(2), sections, bars, balance, treble,
     stems: Object.fromEntries(STEMS.map((s, i) => [s, db(rms(buf.getChannelData(i + 2), per * Math.max(0, cycles - 8)))])), missing, errors: [...new Set(errors)].slice(0, 6) };
 }
 const result = await bounce().catch((e) => ({ id: track?.id, errors: [...errors, e.stack?.slice(0, 400)] }));
