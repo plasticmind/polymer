@@ -393,6 +393,9 @@ $('genes-reset').onclick = () => evolution.reset(geneNames());
 const panelEditor = createEditor($('panel-code'), { onRun: runPanel });
 let editing = null;
 let panelItem = null;
+let artKind = null; // what the open panel can take: a drawing, a photo, a cutout, or nothing
+let drawingPicker = null;
+wall.cutouts = store.get('cutouts') ?? {}; // each panel with a cutout remembers the drawing you chose for it
 // While this list is open, the wall shows every match, live.
 const panelPicker = createPicker($('panel-pick'), {
   label: 'Panel', within: $('dock'), hint: 'Choose one here or on the wall.',
@@ -442,7 +445,9 @@ function openNewPanel(id) {
 $('panel-new').onclick = () => openNewPanel(panelLib.create(newPanel));
 $('panel-copy').onclick = () => {
   try {
-    openNewPanel(panelLib.duplicate(editing, panelEditor.code));
+    const id = panelLib.duplicate(editing, panelEditor.code);
+    if (wall.cutouts[editing]) setCutout(id, wall.cutouts[editing]);
+    openNewPanel(id);
   } catch (e) {
     panelLib.discard(panelLib.items().at(-1).id);
     status(`Fix this panel before you duplicate it: ${e.message}`, 'error');
@@ -588,15 +593,18 @@ $('mutate').onclick = () => evolution.mutate();
 $('shuffle').onclick = shuffle;
 
 // --- your artwork: SVG drawings for the panels, and photos for color
-async function addArt(files) {
+/** With a panel ID in `into`, a drawing becomes that panel's cutout. Otherwise it goes to the Artwork panel. */
+async function addArt(files, into = null) {
   for (const file of files) {
     const title = file.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Drawing';
     try {
       if (/svg/.test(file.type) || /\.svg$/i.test(file.name)) {
-        const { name, kept } = await art.add(await file.text(), title);
-        showArt('artwork');
+        const { name, kept } = await art.add(await file.text(), title, { use: !into });
+        if (into) setCutout(into, name);
+        showArt(into ?? 'artwork');
         art.onChange();
-        status(kept ? `${name} is on the Artwork panel. Click Shape pack to fill it.` : `${name} works until you reload. This browser has no room to save it.`);
+        const where = into ? `${name} is now the shape on ${panelLib.get(into)?.name ?? 'this panel'}.` : `${name} is on the Artwork panel. Click Shape pack to fill it.`;
+        status(kept ? where : `${name} works until you reload. This browser has no room to save it.`);
       } else if (/^image\//.test(file.type)) {
         const rgb = await readPhoto(file);
         art.setPhoto(title, rgb);
@@ -614,31 +622,49 @@ async function addArt(files) {
 function showArt(id) {
   try { wall.show(id); } catch { /* every spot is pinned, and the artwork is ready when there is room */ }
 }
+function setCutout(id, name) {
+  wall.cutouts[id] = name;
+  store.set('cutouts', wall.cutouts);
+}
 // Only a panel that shows a drawing or a photo offers a way to change it.
-const drawingPicker = createPicker($('drawing'), {
+drawingPicker = createPicker($('drawing'), {
   label: 'Drawing', grid: true, pictures: true, keepOpen: true, within: $('dock'), hint: 'This stays open while you try them. Press Esc to close.',
   groups: () => {
     const item = (d) => ({ id: d.name, name: sentence(d.name), art: `center / contain no-repeat url("${d.thumb}"), #f2f2f0` });
-    const all = art.list.filter((d) => !d.shape);
-    return [{ title: 'Yours', items: all.filter((d) => d.own).map(item) }, { title: 'In the lab', items: all.filter((d) => !d.own).map(item) }];
+    const of = (test) => art.list.filter(test).map(item);
+    const groups = [{ title: 'Yours', items: of((d) => d.own) }, { title: 'In the lab', items: of((d) => !d.own && !d.shape) }];
+    if (artKind === 'cutout') groups.splice(1, 0, { title: 'Bold shapes', items: of((d) => d.shape).sort((p, q) => (q.id === 'ghost') - (p.id === 'ghost')) });
+    return groups;
   },
-  value: () => art.active?.name,
-  onPick: (name) => { art.use(name); drawingPicker.refresh(); },
+  value: () => {
+    if (artKind !== 'cutout') return art.active?.name;
+    const mine = wall.cutouts[editing];
+    return art.find(mine) ? mine : panelItem.code.match(/\bcutout\(\s*['"`]([^'"`]+)/)?.[1] ?? 'ghost';
+  },
+  onPick: (name) => {
+    if (artKind === 'cutout') setCutout(editing, name);
+    else art.use(name);
+    drawingPicker.refresh();
+  },
   stay: (e) => e.target === $('wall'),
 });
 art.onChange = () => drawingPicker.refresh();
 art.ready.then(art.onChange);
 function offerArt(code) {
-  const kind = /\bstamp\(\s*null/.test(code) ? 'drawing' : /\bart\.photo\b/.test(code) ? 'photo' : null;
+  const kind = /\bcutout\(/.test(code) ? 'cutout' : /\bstamp\(\s*null/.test(code) ? 'drawing' : /\bart\.photo\b/.test(code) ? 'photo' : null;
+  artKind = kind;
   $('panel-art').hidden = !kind;
-  $('drawing').hidden = kind !== 'drawing';
+  $('drawing').hidden = kind !== 'drawing' && kind !== 'cutout';
+  drawingPicker?.refresh();
   $('art').textContent = kind === 'photo' ? 'Add photo' : 'Add SVG';
-  $('art').title = kind === 'photo' ? 'Rebuild a photo in tiles, and make a palette from its colors' : 'Add a drawing of your own to this panel';
+  $('art').title = kind === 'photo' ? 'Rebuild a photo in tiles, and make a palette from its colors' : kind === 'cutout' ? 'Use an SVG of your own as the shape in this panel' : 'Add a drawing of your own to this panel';
   $('art-file').accept = kind === 'photo' ? 'image/png,image/jpeg,image/webp,image/avif,image/gif' : '.svg,image/svg+xml';
 }
 offerArt(panelItem.code);
 $('art').onclick = () => $('art-file').click();
-$('art-file').onchange = async (e) => { await addArt([...e.target.files]); e.target.value = ''; };
+/** The open panel, when it has a cutout to fill. */
+const openCutout = () => (panelOpen() && artKind === 'cutout' ? editing : null);
+$('art-file').onchange = async (e) => { await addArt([...e.target.files], openCutout()); e.target.value = ''; };
 const carriesFiles = (e) => e.dataTransfer?.types.includes('Files');
 addEventListener('dragover', (e) => {
   if (!carriesFiles(e)) return;
@@ -651,11 +677,13 @@ addEventListener('drop', (e) => {
   document.body.classList.remove('dropping');
   if (!carriesFiles(e)) return;
   e.preventDefault();
-  addArt([...e.dataTransfer.files]);
+  // A panel under the pointer comes before the one in the dock.
+  const under = e.target === $('wall') ? wall.at(e.clientX, e.clientY) : null;
+  addArt([...e.dataTransfer.files], under ? under.cutout && under.id : openCutout());
 });
 addEventListener('paste', (e) => {
   const files = [...e.clipboardData.files];
-  if (files.length && !e.target.closest?.('.cm-editor, input')) return void addArt(files);
+  if (files.length && !e.target.closest?.('.cm-editor, input')) return void addArt(files, openCutout());
   const found = e.target.closest?.('.cm-editor, input') ? [] : fromLink(e.clipboardData.getData('text'));
   if (!found.length) return;
   const names = shelf.add(found);

@@ -1,6 +1,7 @@
 // Artwork for sketches: SVG drawings split into parts that the color pool can
 // paint, and one photo that lends its colors. Everything stays in this browser.
-import { packShapes } from './visual/shapes.js';
+import { edgeField, packShapes } from './visual/shapes.js';
+import { CUT, CUT_FILL, PAD } from './visual/glsl.js';
 import { ART_SIZE } from './visual/renderer.js';
 
 const PARTS = 10; // most parts per drawing. A busier drawing is grouped, bottom layer first.
@@ -29,8 +30,8 @@ export function readSvg(text) {
   return { svg, shapes };
 }
 
-/** The alpha of a drawing with only some of its shapes showing. */
-async function render({ svg, shapes }, show, size) {
+/** The alpha of a drawing with only some of its shapes showing, or all four channels. */
+async function render({ svg, shapes }, show, size, channels = 1) {
   const was = shapes.map((el) => el.getAttribute('style'));
   shapes.forEach((el, i) => { if (!show.includes(i)) el.setAttribute('style', `${was[i] ?? ''};visibility:hidden!important`); });
   svg.setAttribute('width', size);
@@ -44,7 +45,7 @@ async function render({ svg, shapes }, show, size) {
     const pen = new OffscreenCanvas(size, size).getContext('2d', { willReadFrequently: true });
     pen.drawImage(img, 0, 0, size, size);
     const px = pen.getImageData(0, 0, size, size).data;
-    return Uint8Array.from({ length: size * size }, (_, i) => px[i * 4 + 3]);
+    return channels === 4 ? px : Uint8Array.from({ length: size * size }, (_, i) => px[i * 4 + 3]);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -76,6 +77,50 @@ function partsOf({ svg, shapes }) {
   }
   const share = Math.max(1, shapes.length / PARTS);
   return Array.from({ length: Math.min(PARTS, shapes.length) }, (_, g) => shapes.flatMap((_, i) => (Math.floor(i / share) === g ? [i] : [])));
+}
+
+/**
+ * One silhouette for a whole drawing, from its parts in the order they are drawn: { alpha, px, ink }.
+ * A small part that sits on top of another becomes a hole, and a part inside that hole is solid again,
+ * so the eyes on a face still show. With colors in `px`, the part must also stand out from what is under it.
+ */
+export function silhouette(parts, n = CUT) {
+  const solid = new Float32Array(n * n);
+  const reach = new Float32Array(n * n); // everything drawn so far, with holes filled in
+  const under = parts[0].px && new Float32Array(n * n * 3);
+  for (const { alpha, px, ink } of parts) {
+    let [area, on, filled, before, far] = [0, 0, 0, 0, 0];
+    for (let i = 0; i < n * n; i++) {
+      before += reach[i];
+      const k = alpha[i] / 255;
+      if (!k) continue;
+      area += k;
+      on += Math.min(k, reach[i]);
+      filled += k * solid[i];
+      if (px) far += k * Math.hypot(px[i * 4] - under[i * 3], px[i * 4 + 1] - under[i * 3 + 1], px[i * 4 + 2] - under[i * 3 + 2]);
+    }
+    if (!area) continue;
+    const detail = on > area * 0.95 && area < before * 0.6 && (!px || far > area * 90);
+    const hole = before > 0 && (ink || (detail && filled > area * 0.5));
+    for (let i = 0; i < n * n; i++) {
+      const k = alpha[i] / 255;
+      if (!k) continue;
+      solid[i] = hole ? Math.min(solid[i], 1 - k) : Math.max(solid[i], px && !detail && on > area * 0.95 ? 0 : k);
+      reach[i] = Math.max(reach[i], k);
+      if (px) for (let c = 0; c < 3; c++) under[i * 3 + c] += (px[i * 4 + c] - under[i * 3 + c]) * k;
+    }
+  }
+  return Uint8Array.from(solid, (v) => Math.round(v * 255));
+}
+
+/** Average a mask down to the size of a cutout. */
+function shrink(mask) {
+  const step = ART_SIZE / CUT;
+  return Uint8Array.from({ length: CUT * CUT }, (_, at) => {
+    let sum = 0;
+    for (let j = 0; j < step; j++) for (let i = 0; i < step; i++) sum += mask[(Math.floor(at / CUT) * step + j) * ART_SIZE + (at % CUT) * step + i];
+    return sum / step ** 2;
+  });
 }
 
 /** Split an SVG into square masks, one for each part, and crop them to what is drawn. */
@@ -112,7 +157,24 @@ async function cut(text) {
     const at = Math.floor((Math.floor(i / MASK) + 0.5) * step) * ART_SIZE + Math.floor(((i % MASK) + 0.5) * step);
     inside[i] = masks.some((m) => m[at] > 100) ? 1 : 0;
   }
-  return { masks, inks: groups.map((g) => Boolean(g.ink)), outline: { inside, w: MASK, h: MASK } };
+  const inks = groups.map((g) => Boolean(g.ink));
+  return { art, groups, masks, inks, outline: { inside, w: MASK, h: MASK } };
+}
+
+/** The distances to the edge of a drawing's silhouette. The longer side of the drawing is 1. */
+async function trace(text, colored) {
+  const { art, groups, masks, inks } = await cut(text);
+  const parts = [];
+  if (colored) {
+    // Your own drawing: look at each shape and its color, unless there are too many.
+    const each = groups.flat().sort((p, q) => p - q);
+    for (const g of each.length <= 60 ? each.map((i) => [i]) : groups) {
+      const px = await render(art, g, CUT, 4);
+      parts.push({ px, alpha: Uint8Array.from({ length: CUT * CUT }, (_, i) => px[i * 4 + 3]) });
+    }
+  } else masks.forEach((m, i) => parts.push({ alpha: shrink(m), ink: inks[i] }));
+  const unit = CUT * CUT_FILL;
+  return edgeField(silhouette(parts), CUT, PAD).map((v) => v / unit);
 }
 
 /** A small picture for menus, with a different gray for each part so that they stay apart. */
@@ -158,21 +220,27 @@ function outlineOf(word) {
 
 /** `builtin` drawings take turns on the Artwork panel. `shapes` are small stamps that sketches use by name. */
 export function createArt({ renderer, store, builtin, shapes, onError = () => {} }) {
-  const list = []; // { name, layers, inks, outline, own, shape, thumb }
+  const list = []; // { name, svg, layers, inks, outline, own, shape, thumb }
   const packs = new Map();
+  const fields = new Map(); // the cutouts that panels used last, by name. Each is null while it is being traced.
   let active = store.get('drawing');
   const own = (store.get('drawings') ?? []).slice(-OWN); // [name, svg]
 
   async function load(name, svg, { mine = false, shape = false } = {}) {
     const { masks, inks, outline } = await cut(svg);
     const layers = renderer.addArt(masks);
-    list.push({ name, layers, inks, outline, own: mine, shape, thumb: shape ? null : thumbnail(masks, inks) });
+    list.push({ name, svg, layers, inks, outline, own: mine, shape, thumb: thumbnail(masks, inks) });
+  }
+  function forget(name) {
+    if (fields.get(name)) renderer.freeField(fields.get(name));
+    fields.delete(name);
   }
   function drop(name) {
     const i = list.findIndex((d) => d.name === name);
     if (i < 0) return;
     renderer.freeArt(list[i].layers);
     list.splice(i, 1);
+    forget(name);
     for (const k of packs.keys()) if (k.startsWith(`${name}|`)) packs.delete(k);
   }
 
@@ -187,7 +255,8 @@ export function createArt({ renderer, store, builtin, shapes, onError = () => {}
       const all = list.filter((d) => !d.shape);
       if (all.length) art.use(all[(all.indexOf(art.active) + 1) % all.length].name);
     },
-    async add(svg, title) {
+    /** Keep a drawing of your own, and show it on the Artwork panel unless `use` is false. */
+    async add(svg, title, { use = true } = {}) {
       let name = title;
       for (let n = 2; art.find(name) && !art.find(name).own; n++) name = `${title} ${n}`;
       const known = own.findIndex(([n]) => n === name);
@@ -195,7 +264,7 @@ export function createArt({ renderer, store, builtin, shapes, onError = () => {}
       while (own.length >= OWN) drop(own.shift()[0]);
       await load(name, svg, { mine: true });
       own.push([name, svg]);
-      art.use(name);
+      if (use) art.use(name);
       return { name, kept: store.set('drawings', own) !== false };
     },
     /** Forget a drawing that you added. */
@@ -219,6 +288,20 @@ export function createArt({ renderer, store, builtin, shapes, onError = () => {}
       }
       return packs.get(key);
     },
+    /** A drawing as distances to its edge, for a panel shader. Null until it is ready, because tracing takes a moment. */
+    field(name) {
+      const drawing = art.find(name);
+      if (drawing && !fields.has(name)) {
+        if (fields.size >= 12) forget(fields.keys().next().value);
+        fields.set(name, null);
+        trace(drawing.svg, drawing.own).then((field) => {
+          // You may have replaced this drawing in the meantime.
+          if (art.find(name) === drawing && fields.has(name)) fields.set(name, renderer.addField(field, CUT + PAD * 2));
+        }).catch(onError);
+      }
+      return fields.get(name) ?? null;
+    },
+    loaded: false,
     photo: null,
     /** Keep a small copy of a photo: 96 by 96 pixels of color. */
     setPhoto(name, rgb, save = true) {
@@ -240,6 +323,7 @@ export function createArt({ renderer, store, builtin, shapes, onError = () => {}
     for (const [name, svg] of Object.entries(shapes)) await load(name, svg, { shape: true }).catch(onError);
     for (const [name, svg] of [...own]) await load(name, svg, { mine: true }).catch(onError);
     for (const [name, svg] of Object.entries(builtin)) await load(name, svg).catch(onError);
+    art.loaded = true;
   })();
   return art;
 }

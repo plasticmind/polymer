@@ -5,6 +5,12 @@ export const RAMP_ROWS = 64;
 /** Size of the repeating SVG noise tile, in points. */
 export const NOISE_TILE = 384;
 
+/** A cutout is CUT pixels square with PAD pixels of room on each side. Its drawing fills all but a 3% margin. */
+export const CUT = 320;
+export const PAD = 128;
+export const CUT_FILL = 1 / 1.06;
+const REACH = (CUT * CUT_FILL) / (CUT + PAD * 2);
+
 export const GLSL_LIB = `
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -19,10 +25,14 @@ in vec2 uv; out vec4 o;
 uniform vec2 u_res; uniform float time, cycle, beat, sub, bass, mid, high, level, energy, kick, snare, hat, u_row;
 uniform vec3 deep, main_, light, dim, grey, ink, hot, warm, ground;
 uniform vec3 u_prints[3], u_colors[8]; uniform float u_odds[8];
-uniform sampler2D u_spectrum, u_waveform, u_ramps; uniform float u_count, u_lab, u_stems[6];
+uniform sampler2D u_spectrum, u_waveform, u_ramps, u_cutout; uniform float u_count, u_lab, u_stems[6];
 /** Spectrum at x (0 low, 1 high), and how it was \`ago\` (0 now, 1 oldest). */
 float fft(float x){ return texture(u_spectrum, vec2(x, (u_row + .5) / 256.)).r; }
 float fftAt(float x, float ago){ return texture(u_spectrum, vec2(x, (u_row + .5) / 256. - ago * .97)).r; }
+/** Distance to the edge of the panel's cutout, below 0 inside. p is 0 at the center, and the longer side is 1.
+    x is the nearest edge. y is the outer edge, as if holes were filled in. */
+vec2 cutoutEdge(vec2 p){ vec2 q = clamp(p, -${(0.498 / REACH).toFixed(4)}, ${(0.498 / REACH).toFixed(4)});
+  return texture(u_cutout, q * ${REACH.toFixed(5)} + .5).rg + length(p - q); }
 float wave(float x){ return texture(u_waveform, vec2(x, .5)).r * 2. - 1.; }
 /** Perlin noise, from about -1 to 1, and four octaves of it. */
 vec2 perlinDir(vec2 p){ float a = hash(p) * 6.2831853; return vec2(cos(a), sin(a)); }

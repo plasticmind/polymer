@@ -227,6 +227,15 @@ export class Renderer {
       return layer;
     });
   }
+  /** Keep the distances to the edge of a cutout, for cutoutEdge() in a panel shader. */
+  addField(field, size) {
+    const { gl } = this;
+    gl.activeTexture(gl.TEXTURE0);
+    const t = this.texture(size, size, gl.RG16F);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, size, size, gl.RG, gl.FLOAT, field);
+    return t;
+  }
+  freeField(t) { this.gl.deleteTexture(t); }
   freeArt(layers) { this.spare.push(...layers); }
 
   uploadRamp(row, bytes) {
@@ -499,11 +508,11 @@ export class Renderer {
     this.gl.deleteProgram(program.p);
   }
 
-  shaderPanel(program, rect, uniforms) {
+  shaderPanel(program, rect, uniforms, cutout = null) {
     this.bindScene();
     this.scissor(null);
     this.viewportFor(rect);
-    this.fullscreen(program, { ...uniforms, u_res: [rect.w, rect.h] }, { u_spectrum: this.spectrum, u_waveform: this.waveform, u_ramps: this.ramps, u_noise: this.noise });
+    this.fullscreen(program, { ...uniforms, u_res: [rect.w, rect.h] }, { u_spectrum: this.spectrum, u_waveform: this.waveform, u_ramps: this.ramps, u_noise: this.noise, ...(cutout && { u_cutout: cutout }) });
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 

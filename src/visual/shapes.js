@@ -22,10 +22,10 @@ export function polar(count, { step = Math.PI * (3 - Math.sqrt(5)), radius = 1, 
   });
 }
 
-/** Distance from each inside pixel to the nearest outside pixel or edge (Felzenszwalb and Huttenlocher). */
-export function distanceField(inside, w, h) {
+/** Replace each value in a grid with the squared distance to the nearest low one (Felzenszwalb and Huttenlocher). */
+function spread(grid, W, H) {
   const FAR = 1e9;
-  const n = Math.max(w, h) + 2;
+  const n = Math.max(W, H);
   const [f, d, v, z] = [new Float64Array(n), new Float64Array(n), new Int32Array(n), new Float64Array(n + 1)];
   const pass = (m) => {
     let k = 0;
@@ -37,15 +37,53 @@ export function distanceField(inside, w, h) {
     }
     for (let q = 0, i = 0; q < m; q++) { while (z[i + 1] < q) i++; d[q] = (q - v[i]) ** 2 + f[v[i]]; }
   };
+  for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) f[y] = grid[y * W + x]; pass(H); for (let y = 0; y < H; y++) grid[y * W + x] = d[y]; }
+  for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) f[x] = grid[y * W + x]; pass(W); for (let x = 0; x < W; x++) grid[y * W + x] = d[x]; }
+}
+
+/** Distance from each inside pixel to the nearest outside pixel or edge. */
+export function distanceField(inside, w, h) {
   // A border of outside pixels keeps shapes off the edge.
   const [W, H] = [w + 2, h + 2];
   const grid = new Float64Array(W * H);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside[y * w + x]) grid[(y + 1) * W + x + 1] = 1e6;
-  for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) f[y] = grid[y * W + x]; pass(H); for (let y = 0; y < H; y++) grid[y * W + x] = d[y]; }
-  for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) f[x] = grid[y * W + x]; pass(W); for (let x = 0; x < W; x++) grid[y * W + x] = d[x]; }
+  spread(grid, W, H);
   const out = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[y * w + x] = Math.sqrt(grid[(y + 1) * W + x + 1]);
   return out;
+}
+
+/**
+ * How far each pixel is from the edge of a soft mask, in pixels: below zero inside, and above zero outside.
+ * `mask` is n pixels square, from 0 to 255, and `pad` adds room around it. Each pixel gets two distances:
+ * to the nearest edge, and to the outer edge, as if the holes were filled in.
+ */
+export function edgeField(mask, n, pad) {
+  const size = n + pad * 2;
+  const ink = new Float32Array(size * size);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) ink[(y + pad) * size + x + pad] = mask[y * n + x] / 255;
+  // Walk in from a corner. Whatever the walk cannot reach is in the shape, or in a hole.
+  const open = new Uint8Array(size * size);
+  const queue = [0];
+  open[0] = 1;
+  while (queue.length) {
+    const i = queue.pop();
+    const x = i % size;
+    for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < size - 1], [i - size, i >= size], [i + size, i < size * (size - 1)]]) {
+      if (ok && !open[j] && ink[j] < 0.5) { open[j] = 1; queue.push(j); }
+    }
+  }
+  // Half-covered pixels say where inside them the edge runs, so it stays smooth.
+  const from = (start) => { const grid = Float64Array.from(ink, start); spread(grid, size, size); return grid; };
+  const out = from((v) => (v > 0 ? Math.max(0, 0.5 - v) ** 2 : 1e6));
+  const within = from((v) => (v >= 1 ? 1e6 : Math.max(0, v - 0.5) ** 2));
+  const outer = from((v, i) => (open[i] ? (v > 0 ? (0.5 - v) ** 2 : 1e6) : 0));
+  const field = new Float32Array(size * size * 2);
+  for (let i = 0; i < size * size; i++) {
+    field[i * 2] = Math.sqrt(out[i]) - Math.sqrt(within[i]);
+    field[i * 2 + 1] = open[i] ? Math.sqrt(outer[i]) : Math.min(0, field[i * 2]);
+  }
+  return field;
 }
 
 /**

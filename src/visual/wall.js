@@ -21,6 +21,7 @@ export class Wall {
   constructor({ renderer, engine, pool, evolution, mixer, gradients, art, onError = () => {} }) {
     Object.assign(this, { r: renderer, engine, pool, evolution, mixer, gradients, art, onError });
     this.sources = new Map(); // id -> { code, title, tag, sizes }
+    this.cutouts = {}; // panel ID -> the drawing you chose for its cutout
     this.panels = [];
     this.focused = null; // the panel that fills the wall: one on the grid, or the preview
     this.calm = false;
@@ -77,6 +78,7 @@ export class Wall {
   boot(p, code = this.sources.get(p.id).code) {
     p.hooks = {};
     p.genes = [];
+    p.cutout = null;
     p.error = null;
     p.shader = null;
     this.current = p;
@@ -432,7 +434,8 @@ export class Wall {
     r.clear();
     r.clip = this.gallery ? this.gallery.view : null; // a panel that scrolls stops at the edge of the wall
     for (const j of jobs) {
-      if (j.shader) r.shaderPanel(j.shader, j.inner, this.uniforms(j.p));
+      const cutout = j.p.cutout && this.fieldOf(j.p);
+      if (j.shader && (cutout || !j.p.cutout)) r.shaderPanel(j.shader, j.inner, this.uniforms(j.p), cutout);
       if (j.motion) r.paintLayer(j.p.layer, j.inner, j.motion, j.paintFrom, j.paintTo);
       r.scissor(j.outer);
       r.drawRange(j.from, j.content, r.width, r.height);
@@ -555,6 +558,21 @@ export class Wall {
     }
   }
 
+  /** The name of the drawing that fills a panel's cutout: your choice, or the one in its code. */
+  cutoutOf(p) {
+    const mine = this.cutouts[p.id];
+    // While drawings load, wait for yours instead of flashing the other one.
+    return mine && (!this.art.loaded || this.art.find(mine)) ? mine : p.cutout;
+  }
+
+  /** The cutout to draw now. While a new one is traced, the last one stays. */
+  fieldOf(p) {
+    const name = this.cutoutOf(p);
+    const field = this.art.field(name);
+    if (field) p.traced = name;
+    return field ?? (p.traced ? this.art.field(p.traced) : null);
+  }
+
   uniforms(p) {
     return { ...this.shared, ...Object.fromEntries(p.genes.map((g) => [`gene_${g}`, this.evolution.genes.get(g).out])) };
   }
@@ -649,6 +667,8 @@ export class Wall {
       /** Handle the pointer yourself: fn(x, y, phase, w, h), where phase is hover, leave, down, move, or up. Return true to take it. */
       grab: (fn) => { wall.current.hooks.grab = fn; },
       shader: (src) => { wall.current.hooks.shader = src; },
+      /** Give the shader a drawing to cut out, with cutoutEdge(p) in GLSL. The Panel tab then offers a menu of drawings. */
+      cutout: (name = 'ghost') => { const p = wall.current; p.cutout = name; return () => wall.cutoutOf(p); },
       gene: (name, min, max, opts) => {
         const g = wall.evolution.declare(name, min, max, opts);
         if (!wall.current.genes.includes(name)) wall.current.genes.push(name);

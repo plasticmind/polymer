@@ -107,6 +107,8 @@ The Artwork panel comes with 20 simple drawings. Click the panel for the next on
 
 The Tile mosaic panel builds a grid from single shapes: `drop`, `leaf`, `dome`, `corner`, `quadrant`, `square`, `disc`, `slope`, and `rainbow`. To use one in your own sketch, call `stamp('drop', x, y, size)`.
 
+The Prism ghost panel splits any shape into three colors. Open it, and choose another shape from its **Drawing** menu, or select **Add SVG** to use your own. You can also drop an SVG onto the panel. Bold shapes with few details work best. Small details that you draw on top of a shape in another color, such as eyes, become holes. The panel remembers your choice, apart from the Artwork panel.
+
 To use your own, drop files anywhere on the page. You can also open the Artwork panel and select **Add SVG**, or open the Picture tiles panel and select **Add photo**. Your files stay in this browser.
 
 - **An SVG** becomes a drawing. The Artwork panel colors its parts from the gradient. Click the Shape pack panel to fill the drawing's outline with shapes. The lab keeps your last eight drawings. Each layer or group in the SVG becomes a part with its own color, up to ten.
@@ -217,6 +219,7 @@ draw((w, h, dt) => {
 | `tone(t)` | Returns the active gradient's color for a value from 0 to 1, such as a height or a frequency. It never fades into the background. |
 | `vivid(t)` | Returns the active gradient's color at `t`. It wraps around, and it never fades into the background. |
 | `stamp(name, x, y, size, { rot, color, key })` | Draws an SVG by name, or your current drawing when `name` is `null`. `color` can be a function of the part number. |
+| `cutout(name)` | Gives the panel's shader a drawing, and adds the **Drawing** menu to its Panel tab. In GLSL, `cutoutEdge(p)` returns two distances from `p`: to the nearest edge, and to the outer edge with holes filled in. Both are below 0 inside. |
 | `pack(source, w, h, { count, min, max })` | Fills a letter, a word, or a drawing with circles that don't touch. Returns `[{ x, y, r }]`. |
 | `polar(count, { step, radius, inner, power, turn })` | Lays out items that turn and move outward. Returns `[{ i, t, a, r, x, y }]` around 0, 0. A small `step` winds one spiral. Leave it out for an even spread. |
 | `springs([{ x, y }])` | Makes bodies that glide home. Use `push(x, y, force, reach)`, `pull(x, y, force, reach, dt)`, and `step(dt)`. |

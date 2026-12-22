@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceField, loopNoise, packShapes, polar, Springs } from '../src/visual/shapes.js';
+import { distanceField, edgeField, loopNoise, packShapes, polar, Springs } from '../src/visual/shapes.js';
 
 const square = (n, pad) => ({ w: n, h: n, inside: Uint8Array.from({ length: n * n }, (_, i) => (Math.min(i % n, n - 1 - (i % n), Math.floor(i / n), n - 1 - Math.floor(i / n)) >= pad ? 1 : 0)) });
 
@@ -54,4 +54,21 @@ test('a polar layout moves outward by even turns', () => {
     assert.ok(Math.abs(p.a - items[i].a - 0.3) < 1e-9);
     assert.ok(Math.abs(Math.hypot(p.x, p.y) - p.r) < 1e-9);
   });
+});
+
+test('an edge field knows the inside, the outside, and the holes', () => {
+  // A ring: 40 pixels square, with a hole 12 wide in the middle.
+  const n = 40, pad = 10, size = n + pad * 2;
+  const mask = Uint8Array.from({ length: n * n }, (_, i) => {
+    const [x, y] = [i % n, Math.floor(i / n)];
+    const hole = x >= 14 && x < 26 && y >= 14 && y < 26;
+    return x >= 4 && x < 36 && y >= 4 && y < 36 && !hole ? 255 : 0;
+  });
+  const field = edgeField(mask, n, pad);
+  const at = (x, y) => [0, 1].map((k) => field[((y + pad) * size + x + pad) * 2 + k]);
+  assert.ok(Math.abs(at(-6, 20)[0] - 9.5) < 0.6, `outside ${at(-6, 20)}`);
+  assert.ok(Math.abs(at(-6, 20)[1] - at(-6, 20)[0]) < 0.6);
+  assert.ok(Math.abs(at(9, 20)[0] + 5) < 0.6, `inside ${at(9, 20)}`);
+  assert.ok(at(20, 20)[0] > 5, `in the hole ${at(20, 20)}`);
+  assert.ok(at(20, 20)[1] <= 0, 'the outer edge ignores the hole');
 });
