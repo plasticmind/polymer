@@ -24,6 +24,7 @@ stage() {
   npm run build --silent
   cp dist/index.html dist/icon.svg LICENSE "$dest/"
   cp -R dist/assets "$dest/"
+  cat node_modules/@fontsource/{rajdhani,share-tech-mono}/LICENSE > "$dest/assets/FONT-LICENSES.txt"
   cp site/preview.webp site/og.jpg "$dest/"
   # Strudel is AGPL-3.0, so visitors get the source of the version they are using.
   zip -qrX "$dest/polymer-source.zip" src public test tools scripts site index.html package.json package-lock.json \
