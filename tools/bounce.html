@@ -1,0 +1,121 @@
+<!doctype html><meta charset="utf-8"><title>Mix check</title>
+<script type="module">
+// Renders one track faster than real time and reports levels.
+// Development only: /tools/bounce.html?track=<id>&cycles=24&seed=7&drift=0.6
+import { getAudioContext, setAudioContext, setSuperdoughAudioController, getSuperdoughAudioController, initAudio, superdough } from '@strudel/webaudio';
+import { repl } from '@strudel/core';
+import { transpiler } from '@strudel/transpiler';
+import { Engine, buildMaster, STEMS } from '/src/audio/engine.js';
+import { Evolution } from '/src/evolution.js';
+import { tracks } from '/src/tracks/index.js';
+
+const q = new URLSearchParams(location.search);
+const cycles = Number(q.get('cycles') ?? 24);
+const from = Number(q.get('from') ?? 0);
+const track = tracks.find((t) => t.id === q.get('track'));
+if (!track) {
+  // Without a track, this page is the runner: all tracks, three at a time.
+  const queue = tracks.map((t) => t.id).filter((id) => !q.get('only') || q.get('only').split(',').includes(id));
+  window.results = {};
+  const next = async () => {
+    const id = queue.shift();
+    if (!id) return;
+    const f = document.createElement('iframe');
+    f.src = `?track=${id}&from=${from}&cycles=${cycles}&seed=${q.get("seed") ?? 1}&drift=${q.get("drift") ?? 0}`;
+    document.body.append(f);
+    await new Promise((done) => addEventListener('message', function h(e) {
+      if (e.source !== f.contentWindow) return;
+      removeEventListener('message', h);
+      results[id] = e.data.bounce;
+      done();
+    }));
+    f.remove();
+    return next();
+  };
+  await Promise.all([next(), next(), next()]);
+  window.finished = true;
+  await new Promise(() => {});
+}
+const errors = [];
+const onError = console.error;
+console.error = (...a) => { errors.push(a.map((x) => x?.message ?? String(x)).join(' ').slice(0, 160)); onError(...a); };
+document.addEventListener('strudel.log', (e) => { if (/error|not found/i.test(e.detail.message)) errors.push(e.detail.message.slice(0, 160)); });
+
+async function bounce() {
+  const evolution = new Evolution(1);
+  ['petals', 'field_density'].forEach((g) => evolution.declare(g, 0, 1, { value: 0.5 }));
+  const engine = new Engine({ evolution });
+  await engine.ready;
+  getSuperdoughAudioController();
+  engine.endless.reseed(Number(q.get('seed') ?? 1));
+  engine.endless.setDepth(Number(q.get('drift') ?? 0));
+  const r = repl({ ...engine.replOptions(), getTime: () => 0, onSchedule: () => {}, onEvalError: (e) => errors.push(`eval: ${e.message}`) });
+  const pattern = await r.evaluate(track.code, false);
+  if (!pattern) return { id: track.id, errors };
+  const cps = r.scheduler.cps;
+  const { missing } = await engine.preload(pattern, from + cycles);
+  const rate = 44100, seconds = cycles / cps;
+  await getAudioContext().close();
+  const ac = new OfflineAudioContext(8, Math.ceil(seconds * rate), rate);
+  setAudioContext(ac);
+  const Controller = getSuperdoughAudioController().constructor;
+  const controller = setSuperdoughAudioController(new Controller(ac));
+  await initAudio({ maxPolyphony: 96 });
+  const { destinationGain } = controller.output;
+  destinationGain.disconnect();
+  const out = new ChannelMergerNode(ac, { numberOfInputs: 8 });
+  const split = new ChannelSplitterNode(ac, { numberOfOutputs: 2 });
+  buildMaster(ac, destinationGain).connect(split);
+  split.connect(out, 0, 0); split.connect(out, 1, 1);
+  STEMS.forEach((_, i) => {
+    const { output } = controller.getOrbit(i + 1, [0, 1]);
+    output.disconnect();
+    const fader = new GainNode(ac, { gain: engine.stems[i].fader });
+    output.connect(fader);
+    controller.output.connectToDestination(fader, [0, 1]);
+    fader.connect(new GainNode(ac, { channelCount: 1, channelCountMode: 'explicit' })).connect(out, 0, i + 2);
+  });
+  ac.destination.channelCount = 8;
+  out.connect(ac.destination);
+  let voices = 0;
+  const step = 1;
+  const schedule = async (c) => {
+    const haps = pattern.queryArc(from + c, from + c + step).filter((h) => h.hasOnset()).sort((a, b) => a.whole.begin - b.whole.begin);
+    for (const h of haps) {
+      voices++;
+      h.ensureObjectValue();
+      try { await superdough({ ...h.value }, (+h.whole.begin - from) / cps + 0.02, +h.duration / cps, cps, +h.whole.begin); } catch (e) { errors.push(e.message); }
+    }
+  };
+  await schedule(0); await schedule(1);
+  for (let c = 2; c < cycles; c += step) ac.suspend((c - 1) / cps).then(async () => { await schedule(c); ac.resume(); });
+  const t0 = performance.now();
+  const buf = await ac.startRendering();
+  const speed = +(seconds / ((performance.now() - t0) / 1000)).toFixed(1);
+  const db = (x) => +(20 * Math.log10(Math.max(x, 1e-6))).toFixed(1);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  const rms = (d, a = 0, b = d.length) => { let s = 0; for (let i = a; i < b; i++) s += d[i] * d[i]; return Math.sqrt(s / (b - a)); };
+  let peak = 0; for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+  const per = Math.floor(L.length / cycles);
+  const sections = []; for (let c = 0; c + 4 <= cycles; c += 4) sections.push(db(rms(L, c * per, (c + 4) * per)));
+  // Spectral balance from the last eight cycles.
+  const bands = { sub: [20, 70], bass: [70, 220], lowmid: [220, 700], mid: [700, 2500], high: [2500, 7000], air: [7000, 16000] };
+  const tail = L.slice(per * Math.max(0, cycles - 8));
+  const balance = {};
+  for (const [name, [lo, hi]] of Object.entries(bands)) {
+    const o = new OfflineAudioContext(1, tail.length, rate);
+    const b = o.createBuffer(1, tail.length, rate); b.copyToChannel(tail, 0);
+    const s = new AudioBufferSourceNode(o, { buffer: b });
+    let n = s;
+    for (const [type, frequency] of [['highpass', lo], ['highpass', lo], ['lowpass', hi], ['lowpass', hi]]) n = n.connect(new BiquadFilterNode(o, { type, frequency }));
+    n.connect(o.destination); s.start();
+    balance[name] = db(rms((await o.startRendering()).getChannelData(0)));
+  }
+  let l = 0, m = 0; for (let i = 0; i < L.length; i += 3) { l += (L[i] - R[i]) ** 2; m += (L[i] + R[i]) ** 2; }
+  return { id: track.id, bpm: cps * 240, speed, voices: Math.round(voices / cycles), rms: db(rms(L)), peak: db(peak), width: +(l / m).toFixed(2), sections, balance,
+    stems: Object.fromEntries(STEMS.map((s, i) => [s, db(rms(buf.getChannelData(i + 2), per * Math.max(0, cycles - 8)))])), missing, errors: [...new Set(errors)].slice(0, 6) };
+}
+const result = await bounce().catch((e) => ({ id: track?.id, errors: [...errors, e.stack?.slice(0, 400)] }));
+document.body.textContent = JSON.stringify(result);
+parent.postMessage({ bounce: result }, '*');
+</script>

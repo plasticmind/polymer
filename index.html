@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polymer: live-coded music that draws itself</title>
+  <meta name="description" content="Write electronic music in code, and watch a wall of live instruments turn every note into moving pictures. Built on Strudel, and inspired by Switch Angel and Joshua Davis.">
+  <link rel="canonical" href="https://plasticmind.com/labs/polymer/">
+  <meta name="author" content="Jesse Gardner">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Plasticmind Labs">
+  <meta property="og:url" content="https://plasticmind.com/labs/polymer/">
+  <meta property="og:title" content="Polymer: live-coded music that draws itself">
+  <meta property="og:description" content="Write electronic music in code, and watch a wall of live instruments turn every note into moving pictures. Built on Strudel, and inspired by Switch Angel and Joshua Davis.">
+  <meta property="og:image" content="https://plasticmind.com/labs/polymer/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A wall of colorful generative graphics that react to music, next to the Strudel code that plays it">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Polymer: live-coded music that draws itself">
+  <meta name="twitter:description" content="Write electronic music in code, and watch a wall of live instruments turn every note into moving pictures. Built on Strudel, and inspired by Switch Angel and Joshua Davis.">
+  <meta name="twitter:image" content="https://plasticmind.com/labs/polymer/og.jpg">
+  <meta name="twitter:image:alt" content="A wall of colorful generative graphics that react to music, next to the Strudel code that plays it">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <canvas id="wall" role="img" aria-label="Wall of instruments that read the music as it plays"></canvas>
+
+  <header id="bar">
+    <h1 id="logo" aria-label="Polymer"><span aria-hidden="true">P<svg width="19" height="21" viewBox="1.98 .72 20.04 22.56"><path d="M12 2.6L20.14 7.3L20.14 16.7L12 21.4L3.86 16.7L3.86 7.3Z"/><circle cx="12" cy="2.6" r="2.7"/><circle cx="20.14" cy="7.3" r="2.7"/><circle cx="20.14" cy="16.7" r="2.7"/><circle cx="12" cy="21.4" r="2.7"/><circle cx="3.86" cy="16.7" r="2.7"/><circle cx="3.86" cy="7.3" r="2.7"/></svg>LYMER</span></h1>
+    <div role="group" aria-label="Look">
+      <span class="label">Palette</span> <button id="palette"></button>
+      <button id="shuffle" type="button" title="New wall and palette (S)">Shuffle</button>
+    </div>
+    <div role="group" aria-label="Evolution">
+      <select id="every" aria-label="Evolve" title="How often the wall mutates by itself while the music plays">
+        <option value="0">Evolve: off</option><option value="2">Evolve: every 2 bars</option><option value="4">Evolve: every 4 bars</option>
+        <option value="8" selected>Evolve: every 8 bars</option><option value="16">Evolve: every 16 bars</option>
+      </select>
+      <button id="mutate" type="button" title="Change genes, odds, and part of the wall now (M)">Mutate</button>
+    </div>
+    <span class="spacer"></span>
+    <div role="group" aria-label="Output">
+      <label class="volume">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+      <button id="snap" type="button" title="Save the wall as a PNG (C)">Save image</button>
+      <button id="record" type="button" title="Record video with sound (R)">Record</button>
+    </div>
+    <div role="group" aria-label="View">
+      <button id="hide" type="button" title="Hide all controls (H)">Hide</button>
+      <button id="help" type="button" aria-haspopup="dialog">Help</button>
+    </div>
+  </header>
+
+  <section id="dock" aria-label="Music, and editors for its code and the panels">
+    <div id="player" role="group" aria-label="Music">
+      <div class="now">
+        <button id="play" type="button" class="primary" title="Play or stop (Space)">Play</button>
+        <button id="track"></button>
+        <label title="Beats per minute. This edits setcpm() in the track.">BPM <input id="bpm" type="number" min="20" max="300" step="1"></label>
+      </div>
+      <output id="drift-now" for="drift seed"></output>
+      <div id="stems" role="group" aria-label="Mute stems"></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Editors">
+      <button role="tab" type="button" id="tab-sound" aria-selected="true">Track</button>
+      <button role="tab" type="button" id="tab-panel" aria-selected="false" tabindex="-1">Panel</button>
+      <span class="spacer"></span>
+      <button id="run" type="button" title="Run the code in this tab (Cmd+Enter or Ctrl+Enter)">Run</button>
+    </div>
+    <div id="sound" role="tabpanel" aria-labelledby="tab-sound">
+      <div class="panel-tools">
+        <button id="track-new" type="button">New</button>
+        <button id="track-copy" type="button">Duplicate</button>
+        <button id="track-discard" type="button">Reset</button>
+      </div>
+      <div class="endless">
+        <label title="How far the music may move from the code as it plays. At zero, the track repeats exactly.">Drift <input id="drift" type="range" min="0" max="1" step="0.05"></label>
+        <label title="The same seed always gives the same performance of a track">Seed <input id="seed" type="number" min="1" max="999999" step="1"></label>
+        <button id="seed-new" type="button" title="Start a performance that nobody has heard yet">New seed</button>
+      </div>
+      <div id="sound-code"></div>
+    </div>
+    <div id="panel" role="tabpanel" aria-labelledby="tab-panel" hidden>
+      <div class="panel-tools">
+        <button id="panel-pick"></button>
+        <button id="panel-new" type="button">New</button>
+        <button id="panel-copy" type="button">Duplicate</button>
+        <button id="panel-discard" type="button">Reset</button>
+      </div>
+      <div class="preview">
+        <div id="panel-preview" role="img" aria-label="Live preview of this panel" title="Drag this onto the wall"></div>
+        <div class="place"><button id="panel-large" type="button" aria-pressed="false" title="Fill the wall with this panel while you work on it (L)">Large preview</button><span id="drag-hint">Drag onto the wall, or</span> <button id="panel-show" type="button">Put on wall</button></div>
+      </div>
+      <div id="panel-art" class="panel-tools" hidden>
+        <button id="drawing"></button>
+        <button id="art" type="button">Add SVG</button>
+        <input id="art-file" type="file" multiple hidden>
+      </div>
+      <details id="panel-genes-box" open>
+        <summary title="Genes are the numbers that shape this panel. Evolution nudges them every few bars.">Genes that shape this panel</summary>
+        <div class="gene-tools"><span>Click a sound to let it push a gene.</span><button id="genes-scatter" type="button" title="New values for the genes that are not locked">Shuffle</button><button id="genes-reset" type="button" title="Back to the values in the code">Reset</button></div>
+        <div id="panel-genes"></div>
+      </details>
+      <div id="panel-code"></div>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <footer id="odds" aria-label="Color odds"></footer>
+  <button id="show" type="button" hidden>Show controls</button>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">How the lab works</h2>
+    <p>Everything on the wall reads the music. Panels use the live spectrum, the six stems, or the events that Strudel schedules. Each stem keeps one color everywhere: on the wall, on its mute button, and in the logo.</p>
+    <dl>
+      <dt>Music</dt><dd>The player stays at the top of the dock. In the track menu, select a play button to listen to a track, or press the Right arrow key and move with Up and Down. Press Enter to keep a track, or Esc to go back to the one you had.</dd>
+      <dt>Track</dt><dd>Strudel code. New and Duplicate make tracks of your own, saved in this browser. The first line of the code is the track's name. Press Cmd+Enter or Ctrl+Enter to run your change without stopping the music. Drag the sliders in the code.</dd>
+      <dt>Panel</dt><dd>Click a panel on the wall to open its sketch, then edit it and run it. Open the panel menu to scroll through all of them, live on the wall. Drag the preview onto the wall to add it. Drag a panel to move it, or drag its edge to resize it. Panels that you place are pinned, so they stay. Press P over a panel to pin or unpin it. Double-click a panel to fill the wall. Large preview does the same for the panel you are working on, even when it is not on the wall.</dd>
+      <dt>Drift</dt><dd>A track plays as written, and then slowly changes: new keys, chords, notes, and players, with reverb, echo, filters, chorus, a second voice, and bridges. The seed decides every change, so the same track and seed always give the same performance. Set Drift to zero to loop the code exactly.</dd>
+      <dt>Genes</dt><dd>Each panel has a few numbers that shape it, listed under its preview. Evolution nudges them every few bars. Move a slider to set one. Each small meter is a sound: click it to let that sound push the gene, and click it again to stop. The bright mark shows where the gene is right now. Lock a gene to hold it still.</dd>
+      <dt>Color odds</dt><dd>The strip at the bottom. Drag a divider to change how likely a color is. Audio bias lets the spectrum pull the odds.</dd>
+      <dt>Gradients</dt><dd>Pick one from the Palette menu, or click a swatch on the Gradient lab panel. To bring in your own, copy a link in Gradient Lab and paste it here, outside the editor. Grain adds SVG noise to the whole wall.</dd>
+      <dt>Your artwork</dt><dd>Drop an SVG anywhere on the page, or open the Artwork panel and select Add SVG. The Artwork panel colors its parts and changes its layout every eight bars. Click it for the next drawing. Shape pack fills its outline. Drop a photo to build a palette from its colors. Files stay in this browser.</dd>
+      <dt>Texture</dt><dd>In a panel, call <code>texture(0.6)</code> before you draw to print the shapes with worn ink. Use <code>perlin(x, y)</code> for smooth noise. Shaders have <code>perlin(p)</code> and <code>perlinFbm(p)</code>.</dd>
+      <dt>From sound to picture</dt><dd>Add <code>.ink(6)</code> to choose the color that an event uses, from 0 to 7.</dd>
+      <dt>From picture to sound</dt><dd>Use <code>gene('petals').range(500, 3800)</code> anywhere Strudel takes a number.</dd>
+    </dl>
+    <p>Shortcuts outside the editor: Space plays and stops, M mutates, S shuffles, 1 to 6 mute the stems, H hides the controls, L shows the open panel large, C saves a PNG, R starts and stops a recording, F goes full screen, Esc leaves a large panel. For a picture or video without the code, press H first.</p>
+    <p>Built on <a href="https://strudel.cc">Strudel</a>, with drum machines from <a href="https://github.com/ritchse/tidal-drum-machines">tidal-drum-machines</a>. Inspired by <a href="https://www.youtube.com/@Switch-Angel">Switch Angel</a>, Joshua Davis, Future Crew, and Purple Motion, who aren't affiliated with it. Polymer is free software under the AGPL-3.0. <a href="https://plasticmind.com/labs/polymer/polymer-source.zip">Download the source code</a>, or see <a href="https://plasticmind.com/labs/">more Plasticmind labs</a>.</p>
+    <label class="check"><input id="calm" type="checkbox"> Calm mode, with softer hits and no flicker</label>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+</body>
+</html>
