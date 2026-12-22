@@ -29,6 +29,12 @@ export class Wall {
     this.top = 0;
     this.bottom = 0;
     this.dock = null;
+    this.least = 3; // rows
+    this.solo = false; // one panel at a time, for a phone
+    this.deck = []; // the order that a swipe goes through
+    this.slide = 0; // pixels that the one panel is away from its place
+    this.changedAt = 0;
+    this.cover = 0; // pixels at the bottom that a sheet covers on a phone
     this.time = 0;
     this.history = new Float32Array(HISTORY * BANDS);
     this.stemHistory = new Float32Array(HISTORY * STEMS.length);
@@ -127,12 +133,44 @@ export class Wall {
   layout(width, height) {
     this.width = width;
     this.height = height;
-    const cols = Math.max(3, Math.round((width - this.margin * 2) / 108));
-    const rows = Math.max(3, Math.round((height - this.top - this.bottom) / 104));
-    const dockKey = JSON.stringify(this.dock);
+    const cols = this.solo ? 1 : Math.max(3, Math.round((width - this.margin * 2) / 108));
+    const rows = this.solo ? 1 : Math.max(this.least, Math.round((height - this.top - this.bottom) / 104));
+    const dockKey = JSON.stringify([this.dock, this.solo]);
     if (cols === this.cols && rows === this.rows && dockKey === this.dockKey) return;
     Object.assign(this, { cols, rows, dockKey });
-    this.retile(1);
+    if (this.solo) { this.focused = null; this.only(this.panels[0]?.id ?? this.next(1)); } else this.retile(1);
+  }
+
+  // --- one panel at a time
+  /** The panel `d` places away in the deck, which is shuffled once so that you can swipe back. */
+  next(d) {
+    this.deck = this.deck.filter((id) => this.sources.has(id));
+    if (!this.deck.length) {
+      // Panels that also come in a large size have enough in them to fill a screen.
+      const ids = [...this.sources.values()].filter((s) => s.sizes.some((z) => { const [w, h] = parseSize(z); return w * h >= 9; })).map((s) => s.id);
+      this.deck = ids.map((id) => [this.rng(), id]).sort((a, b) => a[0] - b[0]).map(([, id]) => id);
+    }
+    const at = this.deck.indexOf(this.panels[0]?.id);
+    if (at < 0) this.deckAt ??= d > 0 ? -1 : 0;
+    else this.deckAt = at;
+    this.deckAt = (this.deckAt + d + this.deck.length) % this.deck.length;
+    return this.deck[this.deckAt];
+  }
+
+  /** Show only this panel. */
+  only(id) {
+    if (this.panels.length === 1 && this.panels[0].id === id) return this.panels[0];
+    this.panels.forEach((p) => this.freeLayer(p));
+    this.panels = [this.instantiate({ id, x: 0, y: 0, w: 1, h: 1 })];
+    this.changedAt = this.time;
+    return this.panels[0];
+  }
+
+  /** Go to the next panel or the one before, and slide it in from that side. */
+  step(d) {
+    const p = this.only(this.next(d));
+    this.slide = this.calm ? 0 : d * this.width * 0.6;
+    return p.id;
   }
 
   dockTile() {
@@ -143,6 +181,11 @@ export class Wall {
   /** Rebuild a share of the wall. 1 replaces everything except pins, 0.3 replaces about a third. */
   retile(share = 0.3) {
     this.endEdit(false);
+    if (this.solo) {
+      // A panel that you pinned or swiped to a moment ago stays.
+      if (share === 1 || (!this.panels[0]?.pinned && !this.held && this.time - this.changedAt > 10)) this.step(1);
+      return;
+    }
     const dock = this.dockTile();
     const pins = [];
     for (const p of this.panels.filter((x) => x.pinned)) {
@@ -162,6 +205,7 @@ export class Wall {
 
   /** Put a panel on the wall now and pin it. Unpinned panels make room. */
   show(id) {
+    if (this.solo) return Object.assign(this.only(id), { pinned: true });
     let p = this.panels.find((x) => x.id === id);
     if (!p) {
       const pins = this.panels.filter((x) => x.pinned);
@@ -179,6 +223,7 @@ export class Wall {
   remove(id) {
     this.sources.delete(id);
     if (this.preview?.id === id) this.setPreview(null);
+    if (this.solo) { if (this.panels[0]?.id === id) this.step(1); return; }
     this.refill(this.panels.filter((p) => p.id !== id), 0, true);
   }
 
@@ -231,7 +276,7 @@ export class Wall {
   /** The gallery's columns, rows, and tile size, and how far it can scroll. */
   galleryGrid() {
     const g = this.grid();
-    const view = { x: g.x + g.x0 * g.cw, y: g.y + g.y0 * g.ch, w: (g.x1 - g.x0) * g.cw, h: (g.y1 - g.y0) * g.ch };
+    const view = { x: g.x + g.x0 * g.cw, y: g.y + g.y0 * g.ch, w: (g.x1 - g.x0) * g.cw, h: this.clear((g.y1 - g.y0) * g.ch) };
     const count = this.gallery.ids.length;
     const W = view.w - 10; // room for the scrollbar
     let cols = Math.max(1, Math.floor(W / 270));
@@ -296,6 +341,9 @@ export class Wall {
       x0: wide ? dock.w : 0, y0: dock && !wide ? dock.h : 0, x1: cols, y1: rows,
     };
   }
+
+  /** A height without the part that the sheet covers. */
+  clear(h) { return Math.max(60, h - this.cover); }
 
   /** Grid position of a pixel, in fractional cells. */
   cell(x, y) {
@@ -369,7 +417,8 @@ export class Wall {
     if (p.free && this.focused !== p) return p.free;
     const g = this.grid();
     const t = this.focused === p ? { x: g.x0, y: g.y0, w: g.x1 - g.x0, h: g.y1 - g.y0 } : p;
-    return { x: g.x + t.x * g.cw + 3, y: g.y + t.y * g.ch + 3, w: t.w * g.cw - 6, h: t.h * g.ch - 6 };
+    const h = this.focused === p || this.solo ? this.clear(t.h * g.ch) : t.h * g.ch;
+    return { x: g.x + t.x * g.cw + 3 + (this.solo ? this.slide : 0), y: g.y + t.y * g.ch + 3, w: t.w * g.cw - 6, h: h - 6 };
   }
 
   /** The part of a panel that its sketch draws in, inside the title and margins. */
@@ -406,6 +455,7 @@ export class Wall {
   frame(dt, events) {
     const { r, engine, pool, music } = this;
     this.time += dt;
+    if (this.slide && !this.swiping) this.slide = Math.abs(this.slide) < 0.5 ? 0 : this.slide * Math.exp(-dt * 14);
     if (engine.analysis) {
       Object.assign(this.audio, engine.analysis.features);
       this.bands = engine.analysis.bands;

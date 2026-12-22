@@ -2,11 +2,12 @@
 <script type="module">
 // Renders one track faster than real time and reports levels.
 // Development only: /tools/bounce.html?track=<id>&cycles=24&seed=7&drift=0.6
+// Add &light=1 to hear what a phone plays.
 // Add &solo=4 to render one stem alone, by number from 1 to 6.
 import { getAudioContext, setAudioContext, setSuperdoughAudioController, getSuperdoughAudioController, initAudio, superdough } from '@strudel/webaudio';
 import { repl } from '@strudel/core';
 import { transpiler } from '@strudel/transpiler';
-import { Engine, buildMaster, STEMS } from '/src/audio/engine.js';
+import { Engine, buildMaster, lighten, STEMS } from '/src/audio/engine.js';
 import { Evolution } from '/src/evolution.js';
 import { tracks } from '/src/tracks/index.js';
 
@@ -85,7 +86,7 @@ async function bounce() {
     for (const h of haps) {
       voices++;
       h.ensureObjectValue();
-      try { await superdough({ ...h.value }, (+h.whole.begin - from) / cps + 0.02, +h.duration / cps, cps, +h.whole.begin); } catch (e) { errors.push(e.message); }
+      try { await superdough(q.get('light') ? lighten(h.value) : { ...h.value }, (+h.whole.begin - from) / cps + 0.02, +h.duration / cps, cps, +h.whole.begin); } catch (e) { errors.push(e.message); }
     }
   };
   await schedule(0); await schedule(1);

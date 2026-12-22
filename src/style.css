@@ -22,11 +22,10 @@ button, select, input { font: inherit; color: inherit; }
 button, select {
   background: var(--ground); border: 1px solid var(--dim); border-radius: 0; height: var(--control); padding: 0 10px; cursor: pointer; white-space: nowrap;
 }
-button:hover, select:hover { border-color: var(--main); }
+@media (hover: hover) { button:hover, select:hover { border-color: var(--main); } .primary:hover { background: var(--light); border-color: var(--light); } } /* on a phone, a hover would stay after the tap */
 button:active { background: var(--deep); }
 button:disabled { color: var(--dim); border-color: var(--dim); background: var(--ground); cursor: default; }
 .primary { background: var(--ink); color: var(--ground); border-color: var(--ink); }
-.primary:hover { background: var(--light); border-color: var(--light); }
 button.on, [aria-pressed='true'] { background: var(--hot); border-color: var(--hot); color: var(--on-hot); }
 :focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 .spacer { flex: 1; }
@@ -207,15 +206,115 @@ dialog code { color: var(--warm); }
 
 body.dropping::after { content: 'Drop an SVG to draw with it, or a photo to use its colors'; position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; border: 4px solid var(--hot); background: color-mix(in srgb, var(--ground) 82%, transparent); color: var(--ink); font: 300 32px/1.2 var(--num); text-align: center; pointer-events: none; }
 @media (max-width: 1508px) { #bar { gap: 8px; } #bar h1 { font-size: 32px; } #bar [role='group'] { gap: 6px; } #bar [role='group']:not(.spacer + *) { padding-left: 8px; } #bar label { font-size: 0; gap: 0; } #bar .label { display: none; } #bar select, #bar input { font-size: var(--text); } #palette { width: 148px; } }
-@media (max-width: 900px) {
-  #panel-preview { height: 130px; }
-  #bar { overflow-x: auto; } #bar .spacer { display: none; }
+/* The menu holds the rest of the bar on a phone. On a desktop, its groups are part of the bar. */
+#more { display: contents; }
+#menu, #edit, #one { display: none; }
+
+/* A fingertip needs more room than a pointer. Text fields need 16px, or iOS zooms the page. */
+@media (pointer: coarse) {
+  :root { --control: 44px; }
+  .gene button, .gene-tools button, .endless :is(#seed, button), #status button { height: var(--control); }
+  input, select, #bar select, #bar input, .endless #seed { font-size: 16px; }
+  #sound-code, #panel-code .cm-editor { font-size: 16px !important; }
+  :is(#bpm, #seed)::-webkit-inner-spin-button { display: none; }
+  .tabs { height: var(--control); }
+  #stems button { height: var(--control); }
+  #panel-genes-box summary { padding-block: 12px; }
+  input[type='range'] { height: var(--control); }
+  input[type='range']::-webkit-slider-thumb { width: 14px; height: 26px; margin-block-start: -11.5px; }
+  .gene .track i { top: 15px; }
+  .check { align-items: center; min-height: var(--control); }
+  .check input { width: 22px; height: 22px; }
+  .picker input { height: 48px; }
+  .picker [role='listbox'] { outline: none; }
+  .picker [role='option'] { padding-block: 10px; }
+  .picker.listens [role='option'] { grid-template-columns: 44px 1fr auto; }
+  .picker .listen { width: 44px; height: 44px; margin-block: -10px 0; }
+  .picker.grid .art { height: 44px; }
+  .picker.pictures .art { height: auto; }
+  #odds .divider { width: 20px; margin: 0 -10px; }
+  #odds .divider::after { inset: -3px 9px; }
 }
 
-@media (max-width: 700px) {
-  #odds .bias { gap: 4px; padding: 0 4px 0 8px; font-size: var(--small); }
+/* A phone, or a small window. main.js uses the same condition. */
+@media (max-width: 900px), (max-height: 500px) {
+  #bar { box-sizing: content-box; width: auto; height: 52px; padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px), env(safe-area-inset-left, 0px)) 0; gap: 8px; }
+  #bar h1 { font-size: 30px; margin-right: auto; }
+  #bar [role='group'][aria-label='Look']:not(.spacer + *) { border: 0; padding: 0; }
+  #palette { width: auto; }
+  #palette .name { display: none; }
+  #menu, #edit { display: block; }
+  #menu[aria-expanded='true'] { border-color: var(--hot); }
+  #more { display: none; position: fixed; inset: calc(env(safe-area-inset-top, 0px) + 53px) 0 auto; max-height: calc(100dvh - 120px); overflow-y: auto; padding: 8px max(8px, env(safe-area-inset-right, 0px), env(safe-area-inset-left, 0px)); background: var(--ground); border-bottom: 1px solid var(--grey); z-index: 3; }
+  .menu #more { display: grid; gap: 8px; }
+  #more .spacer { display: none; }
+  #more [role='group'][aria-label] { display: flex; flex-wrap: wrap; border: 0; padding: 0; gap: 8px; }
+  #more [role='group'] > :is(button, select) { flex: 1; }
+  #bar .volume { font-size: inherit; gap: 12px; flex: 1 0 100%; }
+  #bar .volume input { flex: 1; }
+
+  /* The colors, in the menu. */
+  #odds { position: static; height: auto; flex-wrap: wrap; border: 0; gap: 0 16px; }
+  #odds .bias { flex: 1 1 40%; padding: 0; gap: 12px; font-size: inherit; }
+  #odds .bias input { flex: 1; min-width: 40px; }
   #odds .name { display: none; }
-  #odds .bias input { width: 44px; min-width: 0; }
-  #odds .strip { margin-inline: 4px 8px; }
+  #odds .strip { flex: 1 0 100%; height: 44px; margin: 4px 0; }
+
+  /* The player stays at the bottom. The editors open over the wall. */
+  #dock { inset: auto 0 var(--keys, 0px); border-width: 1px 0 0; background: var(--ground); padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  #player { border-bottom: 0; }
+  #player .now { padding: 8px; flex-wrap: wrap; }
+  #player .pick { min-width: 100px; }
+  body:not(.sheet) :is(#dock > .tabs, #dock > [role='tabpanel'], #player .now > label, #drift-now) { display: none !important; }
+  #edit { min-width: 62px; }
+  #drift-now { padding-top: 0; }
+  #status:empty { display: none; }
+  .sheet #dock { height: calc((100dvh - 53px - env(safe-area-inset-top, 0px) - var(--keys, 0px)) * .74); }
+  .sheet #player { border-bottom: 1px solid var(--dim); }
+  .sheet #sound { overflow-y: auto; }
+  .sheet #sound-code { flex: 1 0 200px; }
+  :is(#panel-preview, #panel-large) { display: none !important; } /* the wall shows the open panel */
+  #drag-hint { margin-right: auto; }
+  #panel-genes { max-height: none; }
+  dialog { padding: 16px; }
+  #guide { max-width: none; width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
+}
+/* On its side, a phone has one row for the player, and the editors open next to the wall. */
+@media (max-height: 500px) {
+  #player { display: flex; align-items: stretch; }
+  #player .now { flex: 1; flex-wrap: nowrap; padding-block: 4px; }
+  #stems { flex: 1; border-top: 0; border-left: 1px solid var(--dim); }
+  #stems button { height: auto; }
+  #drift-now { display: none; }
+}
+/* One panel at a time, with buttons that do the same as a swipe. */
+@media (max-width: 600px), (max-height: 500px) {
+  #one { display: flex; flex: none; border-bottom: 1px solid var(--dim); }
+  #one button { border: 0; height: var(--control); }
+  #panel-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  :is(#panel-back, #panel-next) { width: 56px; padding: 0; }
+  :is(#panel-back, #panel-next)::before { content: ''; display: inline-block; width: 9px; height: 9px; border: solid var(--ink); border-width: 0 2px 2px 0; rotate: 135deg; }
+  #panel-next::before { rotate: -45deg; }
+  .sheet #one { display: none; }
+  .sheet #dock { height: calc((100dvh - 53px - env(safe-area-inset-top, 0px) - var(--keys, 0px)) * .62); }
+}
+@media (max-height: 500px) {
+  #dock { flex-flow: row wrap; }
+  #one { border-bottom: 0; border-right: 1px solid var(--dim); align-items: center; }
+  #panel-name { display: none; }
+  #player { flex: 1; min-width: 0; }
+  #status { flex-basis: 100%; }
+  .sheet #dock { flex-flow: column; left: 42%; height: calc(100dvh - 53px - env(safe-area-inset-top, 0px) - var(--keys, 0px)); border-left: 1px solid var(--dim); }
+  .sheet #player { flex: none; }
+  .sheet #stems { display: none; }
+}
+@media (max-width: 360px) {
+  #bar h1 { font-size: 24px; }
+  #bar, #bar [role='group'] { gap: 5px; }
+  #bar button { padding-inline: 8px; }
+  #palette .art { width: 22px; }
+  #player .now > label { font-size: 0; gap: 0; }
+  #player .pick { min-width: 80px; }
+  #bpm { width: 52px; }
 }
 #guide a { color: inherit; text-underline-offset: .2em; }

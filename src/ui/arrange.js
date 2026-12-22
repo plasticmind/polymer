@@ -6,8 +6,9 @@
  */
 const EDGE = 10;
 const SLOP = 5;
+const HOLD = 300; // a finger rests this long before it moves a panel, so a swipe does not
 
-export function createArranger({ canvas, handle, wall, onOpen, onPlace, onBrowse }) {
+export function createArranger({ canvas, handle, wall, onOpen, onPlace, onBrowse, onStep, canAdd = () => true }) {
   let drag = null;
   let dragged = false;
   let chosenAt = 0; // so the second click of a double-click does not land on the wall underneath
@@ -60,9 +61,16 @@ export function createArranger({ canvas, handle, wall, onOpen, onPlace, onBrowse
 
   const move = (e) => {
     if (!drag) return;
+    if (drag.swipe) {
+      wall.slide = wall.calm ? 0 : e.clientX - drag.x;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > SLOP * 2) drag.moved = true;
+      return;
+    }
     if (drag.control) return void wall.touch(drag.p, e.clientX, e.clientY, 'move');
     if (!drag.started) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < SLOP) return;
+      const finger = e.pointerType === 'touch' && !drag.adding;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < (finger ? SLOP * 2 : SLOP)) return;
+      if (finger && performance.now() - drag.at < HOLD) { drag = null; return skipClick(); }
       drag.started = true;
       if (drag.adding) {
         drag.p = wall.takePreview();
@@ -77,6 +85,15 @@ export function createArranger({ canvas, handle, wall, onOpen, onPlace, onBrowse
   const finish = (commit, e) => {
     if (!drag) return;
     const { started, p, control } = drag;
+    if (drag.swipe) {
+      const { x, y, moved } = drag;
+      drag = null;
+      wall.swiping = false;
+      if (moved) skipClick();
+      const far = (e?.clientX ?? x) - x;
+      if (commit && Math.abs(far) > 40 && Math.abs(far) > Math.abs(e.clientY - y)) onStep(far < 0 ? 1 : -1);
+      return;
+    }
     drag = null;
     if (control) {
       wall.touch(p, e?.clientX ?? 0, e?.clientY ?? 0, 'up');
@@ -139,16 +156,22 @@ export function createArranger({ canvas, handle, wall, onOpen, onPlace, onBrowse
       drag = { p, control: true };
       return;
     }
+    if (wall.solo) {
+      canvas.setPointerCapture(e.pointerId);
+      wall.swiping = true;
+      drag = { swipe: true, x: e.clientX, y: e.clientY };
+      return;
+    }
     if (wall.focused) return;
     const [cx, cy] = wall.cell(e.clientX, e.clientY);
     canvas.setPointerCapture(e.pointerId);
     drag = {
-      p, zone: edges(p, e.clientX, e.clientY), start: { x: p.x, y: p.y, w: p.w, h: p.h }, x: e.clientX, y: e.clientY,
+      p, at: performance.now(), zone: edges(p, e.clientX, e.clientY), start: { x: p.x, y: p.y, w: p.w, h: p.h }, x: e.clientX, y: e.clientY,
       offset: { x: cx - p.x, y: cy - p.y },
     };
   });
   handle.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || wall.focused || !wall.preview) return;
+    if (e.button !== 0 || wall.focused || !wall.preview || !canAdd()) return;
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
     drag = { adding: true, x: e.clientX, y: e.clientY };
@@ -187,7 +210,7 @@ export function createArranger({ canvas, handle, wall, onOpen, onPlace, onBrowse
   });
   canvas.addEventListener('dblclick', (e) => {
     const p = wall.at(e.clientX, e.clientY);
-    if (p && !wall.gallery && performance.now() - chosenAt > 600 && !onControl(p, e)) wall.focused = wall.focused ? null : p;
+    if (p && !wall.solo && !wall.gallery && performance.now() - chosenAt > 600 && !onControl(p, e)) wall.focused = wall.focused ? null : p;
   });
 
   return { follow, cancel: () => finish(false), get active() { return Boolean(drag?.started); } };

@@ -8,6 +8,9 @@
  * While roaming() is true, the arrow keys play each option that they reach.
  */
 let made = 0;
+const touch = matchMedia('(pointer: coarse)');
+/** When a tap outside last closed a menu, so the same tap does nothing else. */
+export const closed = { at: 0 };
 
 export function createPicker(button, {
   label, hint = '', groups, value, showing = value, listen = null, onPick, grid = false, pictures = false, keepOpen = false,
@@ -25,6 +28,7 @@ export function createPicker(button, {
   search.placeholder = `Search ${plural}`;
   search.setAttribute('aria-label', `Search ${plural}`);
   list.setAttribute('aria-label', label);
+  list.tabIndex = -1;
   foot.setAttribute('role', 'status');
   document.body.append(pop);
   button.type = 'button';
@@ -125,9 +129,11 @@ export function createPicker(button, {
     const box = within?.getBoundingClientRect();
     const w = Math.min(box ? box.width : width, innerWidth - 16);
     const top = b.bottom + 4;
+    // Near the bottom of a phone, the list opens upward.
+    const up = innerHeight - top < 260 && b.top > innerHeight - top;
     Object.assign(pop.style, {
-      width: `${w}px`, top: `${top}px`, left: `${Math.max(8, Math.min(box ? box.left : b.left, innerWidth - w - 8))}px`,
-      maxHeight: `${Math.max(180, (box && box.bottom - top > 200 ? box.bottom : innerHeight - 8) - top)}px`,
+      width: `${w}px`, top: up ? 'auto' : `${top}px`, bottom: up ? `${innerHeight - b.top + 4}px` : 'auto', left: `${Math.max(8, Math.min(box ? box.left : b.left, innerWidth - w - 8))}px`,
+      maxHeight: up ? `${b.top - 12}px` : `${Math.max(180, (box && box.bottom - top > 200 ? box.bottom : innerHeight - 8) - top)}px`,
     });
   }
 
@@ -138,7 +144,7 @@ export function createPicker(button, {
     pop.showPopover();
     place();
     button.setAttribute('aria-expanded', 'true');
-    search.focus();
+    (touch.matches ? list : search).focus(); // a phone would open its keyboard over the list
     filter();
     addEventListener('pointerdown', outside, true);
     addEventListener('resize', place);
@@ -155,7 +161,7 @@ export function createPicker(button, {
     onClose(how);
     if (focus) button.focus();
   }
-  const outside = (e) => { if (!pop.contains(e.target) && !button.contains(e.target) && !stay(e)) close({ focus: false, how: 'away' }); };
+  const outside = (e) => { if (!pop.contains(e.target) && !button.contains(e.target) && !stay(e)) { closed.at = performance.now(); close({ focus: false, how: 'away' }); } };
   function pick(id) {
     if (!keepOpen) close({ how: 'pick' });
     onPick(id);

@@ -101,6 +101,12 @@ To steer the performance:
 
 To say how a track may change, add `evolve()` to its code. See [Words added to Strudel](#words-added-to-strudel).
 
+### On a phone
+
+The wall shows one panel at a time. Swipe for the next one, and tap to hide the controls or bring them back. The music also changes the panel every few bars, unless you pin it. Select **Edit** for the code, and select **Menu** for everything else. A tablet shows the whole grid.
+
+On an iPhone, the music plays even when the silent switch is on. The screen stays on while the music plays, because a locked phone stops the sound.
+
 ### Artwork
 
 The Artwork panel comes with 20 simple drawings. Click the panel for the next one, or open the panel and choose from its **Drawing** menu. The layout changes every eight bars: a portrait, nested echoes, a ring, or a pattern. Set the `art_scene` gene to 1, 2, 3, or 4 to hold one layout.

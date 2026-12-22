@@ -17,7 +17,7 @@ import { createArranger } from './ui/arrange.js';
 import {
   bpmEdit, createLibrary, faderEdit, panelName, readBpm, renamePanel, renameTrack, trackName, trackStyle, trackTempo,
 } from './ui/library.js';
-import { createPicker, groupItems } from './ui/picker.js';
+import { closed, createPicker, groupItems } from './ui/picker.js';
 import { noteOf, PANEL_KINDS, panelKind, TRACK_KINDS, trackKind } from './ui/kinds.js';
 import newTrack from './templates/track.js?raw';
 import newPanel from './templates/panel.js?raw';
@@ -34,6 +34,12 @@ let seed = Number(params.get('seed')) || 1 + Math.floor(Math.random() * 999999);
 const pool = new ColorPool(palettes[0]);
 const evolution = new Evolution(seed);
 const engine = new Engine({ evolution });
+
+// A phone, or a small window: the wall is in the middle, the player is at the bottom, and the editors open in a sheet.
+const compact = matchMedia('(max-width: 900px), (max-height: 500px)');
+const touch = matchMedia('(pointer: coarse)');
+const single = matchMedia('(max-width: 600px), (max-height: 500px)'); // one panel at a time
+const sheetOpen = () => compact.matches && document.body.classList.contains('sheet');
 
 // --- status line
 let statusTimer;
@@ -120,16 +126,28 @@ const mirror = new StrudelMirror({
     $('play').textContent = on ? 'Stop' : 'Play';
     $('play').classList.toggle('on', on);
     listTracks();
+    lighting = on; // Strudel starts and stops the highlights with the music
+    setTimeout(light);
     if (!on) { engine.queue.length = 0; wall.music.score = []; }
+    stayAwake();
   },
   onUpdateState: (s) => {
     const error = s.evalError || s.schedulerError;
     if (error && !s.pending) status(error.message, 'error');
   },
 });
+// Highlighting the notes in the code asks the pattern about every frame, so do it only while you can see the code.
+let lighting = false;
+function light() {
+  const want = isPlaying() && !$('sound').hidden && !document.body.classList.contains('bare') && (!compact.matches || sheetOpen());
+  if (want === lighting) return;
+  lighting = want;
+  if (want) mirror.drawer.start(mirror.repl.scheduler);
+  else mirror.drawer.stop();
+}
 mirror.editor.dispatch({ effects: compartments.theme.reconfigure(highlight) });
 
-const panelOpen = () => !$('panel').hidden;
+const panelOpen = () => !$('panel').hidden && (!compact.matches || sheetOpen());
 let running = null;
 let ranCode = null; // the code that is playing, or that played last
 // Strudel moves a slider's sound as you drag it, so a new slider value is not a change to run.
@@ -154,11 +172,14 @@ function fullestBar(pattern) {
 /** Play the code from bar `from`, or run your changes while the music plays. */
 async function run({ start = false, from = 0 } = {}) {
   if (!start && panelOpen()) return runPanel();
+  engine.unlock(); // before anything else, while this is still part of the tap
   const playing = mirror.repl.scheduler.started;
   try {
     status('Loading sounds');
     await engine.ready;
-    await engine.start();
+    if (!await engine.start()) {
+      return status('Your browser is waiting for a tap before it plays sound.', '', { label: 'Turn on sound', run: () => run({ start: true, from }) });
+    }
     mirror.flash();
     const { code } = mirror;
     const pattern = await mirror.repl.evaluate(code, false);
@@ -180,6 +201,19 @@ async function run({ start = false, from = 0 } = {}) {
   }
 }
 const stop = () => mirror.stop();
+// A call, the lock screen, or another app can pause the sound. Pick it up again at the next chance.
+const revive = () => { if (document.visibilityState === 'visible' && isPlaying() && engine.ac?.state !== 'running') engine.unlock(); };
+document.addEventListener('visibilitychange', () => { revive(); stayAwake(); });
+addEventListener('pointerup', revive, true);
+/** Keep the screen on while the music plays, because a phone that locks also stops the sound. */
+let awake = null;
+async function stayAwake() {
+  const want = isPlaying() && document.visibilityState === 'visible';
+  if (!want) { awake?.release(); awake = null; return; }
+  if (awake && !awake.released) return;
+  try { awake = await navigator.wakeLock?.request('screen'); } catch { /* low power mode, for example */ }
+  if (!isPlaying()) { awake?.release(); awake = null; }
+}
 const toggle = () => (isPlaying() ? stop() : run({ start: true }));
 mirror.evaluate = () => run({ start: true });
 
@@ -212,6 +246,7 @@ async function next(request) {
 }
 const isPlaying = () => mirror.repl.scheduler.started;
 function listenTo(id) {
+  engine.unlock();
   home ??= { id: current.id, bar: wall.music.cycle, playing: isPlaying() };
   if (isPlaying() && current.id === id && !going) return next(stop);
   return next(() => loadTrack(id, { play: true, from: 'fullest' }));
@@ -224,7 +259,8 @@ function goHome() {
 }
 const trackPicker = createPicker($('track'), {
   label: 'Track', within: $('dock'),
-  hint: () => (home ? `Press Enter to keep this track, or Esc to go back to ${trackLib.get(home.id)?.name}.` : 'To listen, select a play button or press the Right arrow key.'),
+  hint: () => (touch.matches ? (home ? `Tap outside to keep this track, or tap ${trackLib.get(home.id)?.name} to go back.` : 'Tap a play button to listen first.')
+    : home ? `Press Enter to keep this track, or Esc to go back to ${trackLib.get(home.id)?.name}.` : 'To listen, select a play button or press the Right arrow key.'),
   groups: () => groupItems(trackLib.items().map((t) => ({
     ...t, tag: [trackStyle(t.code), trackTempo(t.code)].filter(Boolean).join(', '), note: noteOf(t.code, 1),
   })), TRACK_KINDS, (t) => trackKind(trackStyle(t.code))),
@@ -253,8 +289,10 @@ const swatches = ({ colors, stops }) => {
   let x = 0;
   return `linear-gradient(to right, ${colors.map(([hex, odds]) => `${hex} ${x.toFixed(1)}% ${(x += (odds / total) * 100).toFixed(1)}%`).join(', ')})`;
 };
+const stayHint = () => `This stays open while you try them. ${touch.matches ? 'Tap outside' : 'Press Esc'} to close.`;
+const onWallToo = (e) => !touch.matches && e.target === $('wall');
 const palettePicker = createPicker($('palette'), {
-  label: 'Palette', grid: true, keepOpen: true, width: 484, hint: 'This stays open while you try them. Press Esc to close.',
+  label: 'Palette', grid: true, keepOpen: true, width: 484, hint: stayHint,
   groups: () => {
     const item = (p) => ({ id: p.name, name: p.name, art: swatches(p) });
     return [
@@ -265,7 +303,7 @@ const palettePicker = createPicker($('palette'), {
   },
   value: () => pool.name,
   onPick: (name) => applyPalette(name),
-  stay: (e) => e.target === $('wall'), // look around the wall while you choose
+  stay: onWallToo, // look around the wall while you choose
 });
 
 function saveTrack() {
@@ -398,16 +436,24 @@ let drawingPicker = null;
 wall.cutouts = store.get('cutouts') ?? {}; // each panel with a cutout remembers the drawing you chose for it
 // While this list is open, the wall shows every match, live.
 const panelPicker = createPicker($('panel-pick'), {
-  label: 'Panel', within: $('dock'), hint: 'Choose one here or on the wall.',
+  label: 'Panel', within: $('dock'), hint: () => (wall.solo ? 'Choose one to show it.' : 'Choose one here or on the wall.'),
   groups: () => groupItems(panelLib.items().map((p) => ({ ...p, note: noteOf(p.code) })), PANEL_KINDS, (p) => panelKind(p.id)),
   value: () => editing,
   onPick: (id) => editPanel(id),
   onActive: (id, from) => wall.browseTo(id, from !== 'point'),
-  onFilter: (ids) => wall.browse(ids),
+  onFilter: (ids) => { if (!wall.solo) wall.browse(ids); }, // on a phone, the list covers the wall
   onClose: () => wall.browse(null),
   stay: (e) => e.target === $('wall'),
 });
 const listPanels = () => panelPicker.refresh();
+/** Point out the open panel on the wall. When the wall shows one panel, show that one. */
+function mark() {
+  const open = panelOpen();
+  wall.held = open;
+  wall.marked = open && !wall.solo ? editing : null;
+  if (!compact.matches) return;
+  if (wall.solo) { if (open) wall.only(editing); } else wall.focused = open ? wall.preview : null;
+}
 const keepDraft = () => { if (editing && panelLib.get(editing)) panelLib.draft(editing, panelEditor.code); };
 function editPanel(id) {
   if (id === editing) return;
@@ -418,7 +464,7 @@ function editPanel(id) {
   wall.setPreview(id, previewRect());
   offerArt(panelItem.code);
   if (wall.focused && wall.focused.id !== id) wall.focused = wall.preview; // the large view follows the picker
-  if (panelOpen()) wall.marked = id;
+  if (panelOpen()) mark();
   listPanels();
 }
 function runPanel() {
@@ -508,11 +554,16 @@ $('panel-show').onclick = () => {
 // The large preview fills the wall while you work, and leaves the dock's height to the code.
 const isLarge = () => wall.focused?.id === editing;
 function setLarge(on) {
+  if (wall.solo) return; // it is already large
   wall.focused = on ? wall.preview : null;
   wall.hover = null;
 }
 $('panel-large').onclick = () => setLarge(!isLarge());
 function paintPlacing() {
+  if (wall.solo) {
+    const { title } = wall.sources.get(wall.panels[0]?.id) ?? {};
+    if (title && $('panel-name').textContent !== title) $('panel-name').textContent = title;
+  }
   const large = isLarge();
   if ($('panel-preview').hidden !== large) {
     $('panel-preview').hidden = large;
@@ -521,7 +572,9 @@ function paintPlacing() {
   const live = Boolean(onWall());
   const text = isPinned() ? 'Unpin' : live ? 'Pin' : 'Put on wall';
   if ($('panel-show').textContent !== text) $('panel-show').textContent = text;
-  $('drag-hint').hidden = live || large;
+  $('drag-hint').hidden = wall.solo ? isPinned() : live || large || compact.matches;
+  const hint = wall.solo ? 'Pin this panel to keep it on the wall.' : 'Drag onto the wall, or';
+  if ($('drag-hint').textContent !== hint) $('drag-hint').textContent = hint;
 }
 editPanel('ridgelines');
 
@@ -553,13 +606,15 @@ paintSliders();
 // --- tabs
 const tabs = ['sound', 'panel'];
 function openTab(name, focus = false) {
+  if (name === 'panel' && wall.solo && wall.panels[0] && $('panel').hidden) editPanel(wall.panels[0].id);
   for (const t of tabs) {
     const on = t === name;
     $(`tab-${t}`).setAttribute('aria-selected', on);
     $(`tab-${t}`).tabIndex = on ? 0 : -1;
     $(t).hidden = !on;
   }
-  wall.marked = name === 'panel' ? editing : null;
+  mark();
+  light();
   if (focus) $(`tab-${name}`).focus();
 }
 tabs.forEach((t, i) => {
@@ -569,6 +624,47 @@ tabs.forEach((t, i) => {
     if (d) openTab(tabs[(i + d + tabs.length) % tabs.length], true);
   };
 });
+
+// --- the sheet and the menu on a phone
+function setSheet(open) {
+  document.body.classList.toggle('sheet', open);
+  $('edit').textContent = open ? 'Close' : 'Edit';
+  $('edit').setAttribute('aria-expanded', open);
+  if (open) {
+    if (wall.solo && !$('panel').hidden && wall.panels[0]) editPanel(wall.panels[0].id);
+    openTab(wall.focused ? 'panel' : tabs.find((t) => !$(t).hidden));
+  } else mark();
+  light();
+  resize();
+}
+$('edit').onclick = () => setSheet(!sheetOpen());
+/** On a phone, go to the next panel or the one before. */
+function stepPanel(d) {
+  const id = wall.step(d);
+  if (panelOpen()) editPanel(id);
+}
+$('panel-back').onclick = () => stepPanel(-1);
+$('panel-next').onclick = () => stepPanel(1);
+$('panel-name').onclick = () => { openTab('panel'); setSheet(true); };
+function setMenu(open) {
+  document.body.classList.toggle('menu', open);
+  $('menu').setAttribute('aria-expanded', open);
+}
+$('menu').onclick = () => setMenu(!document.body.classList.contains('menu'));
+addEventListener('pointerdown', (e) => {
+  if (!document.body.classList.contains('menu') || e.target.closest('#more, #menu')) return;
+  closed.at = performance.now();
+  setMenu(false);
+}, true);
+for (const id of ['hide', 'help', 'snap', 'record']) $(id).addEventListener('click', () => setMenu(false));
+/** The color odds are along the bottom of a desktop, and in the menu on a phone. */
+function adapt() {
+  if (compact.matches) $('more').append($('odds'));
+  else $('show').before($('odds'));
+  setMenu(false);
+  setSheet(sheetOpen());
+}
+compact.addEventListener('change', adapt);
 
 // --- evolution
 function evolveWall() {
@@ -628,7 +724,7 @@ function setCutout(id, name) {
 }
 // Only a panel that shows a drawing or a photo offers a way to change it.
 drawingPicker = createPicker($('drawing'), {
-  label: 'Drawing', grid: true, pictures: true, keepOpen: true, within: $('dock'), hint: 'This stays open while you try them. Press Esc to close.',
+  label: 'Drawing', grid: true, pictures: true, keepOpen: true, within: $('dock'), hint: stayHint,
   groups: () => {
     const item = (d) => ({ id: d.name, name: sentence(d.name), art: `center / contain no-repeat url("${d.thumb}"), #f2f2f0` });
     const of = (test) => art.list.filter(test).map(item);
@@ -646,7 +742,7 @@ drawingPicker = createPicker($('drawing'), {
     else art.use(name);
     drawingPicker.refresh();
   },
-  stay: (e) => e.target === $('wall'),
+  stay: onWallToo,
 });
 art.onChange = () => drawingPicker.refresh();
 art.ready.then(art.onChange);
@@ -705,16 +801,20 @@ $('help').onclick = () => $('guide').showModal();
 function setBare(bare) {
   document.body.classList.toggle('bare', bare);
   $('show').hidden = !bare;
+  if (bare && sheetOpen()) setSheet(false);
+  light();
   resize();
 }
 $('hide').onclick = () => setBare(true);
 $('show').onclick = () => setBare(false);
 let awakeTimer;
-addEventListener('pointermove', () => {
+function wake() {
   document.body.classList.add('awake');
   clearTimeout(awakeTimer);
-  awakeTimer = setTimeout(() => document.body.classList.remove('awake'), 1800);
-});
+  awakeTimer = setTimeout(() => document.body.classList.remove('awake'), touch.matches ? 4000 : 1800);
+}
+addEventListener('pointermove', wake);
+addEventListener('pointerdown', wake);
 
 const stamp = () => `polymer-${current.id.replace(/^my-/, '')}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}`;
 function download(blob, name) {
@@ -730,10 +830,11 @@ $('snap').onclick = () => { wantSnapshot = true; };
 let recorder = null;
 $('record').onclick = async () => {
   if (recorder) return recorder.stop();
+  engine.unlock();
   await engine.ready;
   await engine.start();
   const stream = $('wall').captureStream(60);
-  engine.recorderBus.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+  engine.recordStream().getAudioTracks().forEach((t) => stream.addTrack(t));
   const type = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
   const chunks = [];
   try {
@@ -760,7 +861,18 @@ $('record').onclick = async () => {
 const canvas = $('wall');
 const arranger = createArranger({
   canvas, handle: $('panel-preview'), wall,
+  canAdd: () => !compact.matches, // the sheet covers the wall
+  onStep: stepPanel,
   onOpen: (id) => {
+    if (compact.matches) {
+      if (performance.now() - closed.at < 500) return;
+      if (wall.solo) return setBare(!document.body.classList.contains('bare'));
+      // One tap fills the wall with a panel, and the next one goes back.
+      if (wall.focused) return setLarge(false);
+      editPanel(id);
+      wall.focused = wall.panels.find((p) => p.id === id) ?? null;
+      return;
+    }
     editPanel(id);
     if (!document.body.classList.contains('bare')) openTab('panel');
   },
@@ -792,22 +904,38 @@ addEventListener('keydown', (e) => {
 
 // --- sizing. The renderer lowers its resolution if frames run long.
 let quality = Math.min(devicePixelRatio, 2);
+let playerHeight = 0; // on a phone, with the sheet closed
 function resize() {
   const [w, h] = [innerWidth, innerHeight];
   const bare = document.body.classList.contains('bare');
-  wall.top = bare ? 14 : 54;
-  wall.bottom = bare ? 14 : 48;
-  const wide = w > 900;
-  wall.dock = bare ? null : { w: wide ? Math.min(5, Math.max(4, Math.round(w / 420))) : 99, h: wide ? 99 : 4 };
+  const small = compact.matches;
+  const dock = $('dock');
+  if (small) dock.removeAttribute('style');
+  // The bar's padding is also the space that a notch needs.
+  wall.margin = small ? parseFloat(getComputedStyle($('bar')).paddingLeft) : 14;
+  wall.least = small ? 2 : 3;
+  wall.solo = single.matches;
+  if (small && !bare && !sheetOpen()) playerHeight = $('player').offsetHeight + parseFloat(getComputedStyle(dock).paddingBottom) + (innerHeight > 500 ? $('one').offsetHeight : 0);
+  wall.top = bare ? 14 : small ? $('bar').offsetHeight + 4 : 54;
+  wall.bottom = bare ? 14 : small ? playerHeight + 4 : 48;
+  wall.dock = bare || small ? null : { w: Math.min(5, Math.max(4, Math.round(w / 420))), h: 99 };
+  const beside = sheetOpen() && !bare && dock.offsetLeft > 0; // on its side, the sheet is next to the wall
+  wall.cover = sheetOpen() && !bare && !beside ? Math.max(0, h - wall.bottom - dock.getBoundingClientRect().top) : 0;
   renderer.resize(w, h, quality);
-  wall.layout(w, h);
+  wall.layout(beside ? dock.offsetLeft : w, h);
   if (wall.dock) {
     const r = wall.rect(wall.dockTile()[0]);
-    Object.assign($('dock').style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    Object.assign(dock.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
   }
   placePreview();
 }
 addEventListener('resize', resize);
+// Keep the sheet over a phone's keyboard, which covers the page without resizing it.
+visualViewport?.addEventListener('resize', () => {
+  const keys = visualViewport.scale > 1.01 ? 0 : Math.max(0, innerHeight - visualViewport.height);
+  document.documentElement.style.setProperty('--keys', `${Math.round(keys)}px`);
+  if (sheetOpen()) resize();
+});
 
 // --- frame loop
 let last = performance.now();
@@ -874,8 +1002,8 @@ function frame(t) {
 await Promise.all([document.fonts.load('300 24px Rajdhani'), document.fonts.load('12px "Share Tech Mono"')]);
 applyPalette(params.get('palette') ?? store.get('palette') ?? palettes[0].name);
 loadTrack(params.get('track') ?? store.get('last') ?? tracks[0].id, { play: false, save: false });
-resize();
+adapt();
 requestAnimationFrame(frame);
 // Compile the shader panels now, so the first one to appear does not hold up a beat.
 [...wall.sources.keys()].forEach((id, i) => setTimeout(() => wall.warm(id), 1500 + i * 60));
-if (import.meta.env.DEV) window.lab = { wall, engine, evolution, pool, mirror, renderer, run, stop, loadTrack, tracks, setBare, trackLib, panelLib, editPanel, openTab };
+if (import.meta.env.DEV) window.lab = { wall, engine, evolution, pool, mirror, renderer, run, stop, loadTrack, tracks, setBare, setSheet, setMenu, stepPanel, trackLib, panelLib, editPanel, openTab };

@@ -13,7 +13,7 @@ import { Endless } from './endless.js';
 import { midiOf, STEMS } from './stems.js';
 
 const {
-  getAudioContext, getSuperdoughAudioController, initAudio, registerSynthSounds, registerZZFXSounds,
+  getAudioContext, setAudioContext, getSuperdoughAudioController, initAudio, registerSynthSounds, registerZZFXSounds,
   samples, soundMap, webaudioOutput, getSampleBuffer,
 } = webaudio;
 
@@ -37,6 +37,14 @@ export function eventKind(value) {
   if (SNARES.test(s)) return 'snare';
   if (HATS.test(s)) return 'hat';
   return STEMS[(value.orbit ?? 1) - 1] ?? 'lead';
+}
+
+/** The same sound for less work, so that a phone keeps up: fewer stacked saws, and no bit reduction that is too fine to matter. */
+export function lighten(value) {
+  const v = { ...value };
+  if (v.unison > 3) v.unison = 3;
+  if (v.crush >= 8) delete v.crush;
+  return v;
 }
 
 /** Glue compressor and soft clipper, shared by live playback and tools/bounce.html. */
@@ -63,6 +71,7 @@ export class Engine {
     this.queue = [];
     this.stems = STEMS.map((name) => ({ name, level: 0, rms: 0, peak: 0.02, muted: false, fader: 1 }));
     this.volume = 0.8;
+    this.light = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.log = () => {};
     this.ready = this.prepare();
   }
@@ -91,14 +100,39 @@ export class Engine {
     }
   }
 
-  /** Build the audio graph. Call after a click so the browser allows sound. */
+  /**
+   * Turn the sound on. Call this first thing in a tap, a click, or a key press, before any await:
+   * iOS allows sound only from inside the tap itself.
+   */
+  unlock() {
+    // Without this, the silent switch on an iPhone mutes the music.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    // A larger buffer rides out the moments when a phone is busy. The wall already allows for the delay.
+    if (!this.ac && !this.unlocked && this.light) setAudioContext(new AudioContext({ latencyHint: 'playback' }));
+    this.unlocked = true;
+    const ac = getAudioContext();
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+  }
+
+  /** Build the audio graph. Returns false when the browser still holds the sound back. */
   async start() {
     const ac = getAudioContext();
     if (this.ac !== ac) {
-      await initAudio({ maxPolyphony: 96 });
+      await initAudio({ maxPolyphony: this.light ? 64 : 96 });
       this.connect(ac);
     }
-    if (ac.state !== 'running') await ac.resume();
+    // Outside a tap, resume() can wait forever.
+    if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise((resolve) => setTimeout(resolve, 1500))]);
+    return ac.state === 'running';
+  }
+
+  /** What a recording listens to. */
+  recordStream() {
+    if (!this.recorderBus) {
+      this.recorderBus = this.ac.createMediaStreamDestination();
+      this.master.connect(this.recorderBus);
+    }
+    return this.recorderBus.stream;
   }
 
   connect(ac) {
@@ -126,8 +160,7 @@ export class Engine {
       split.connect(node, ch);
       return { node, data: new Float32Array(512) };
     });
-    this.recorderBus = ac.createMediaStreamDestination();
-    master.connect(this.recorderBus);
+    this.master = master;
     this.db = new Float32Array(this.analyser.frequencyBinCount);
     this.wave = new Float32Array(this.scope.fftSize);
     this.analysis = new Analysis(ac.sampleRate, this.analyser.frequencyBinCount);
@@ -191,7 +224,7 @@ export class Engine {
       color: v.color,
       ink: v.ink,
     });
-    return webaudioOutput(hap, t, cps);
+    return webaudioOutput(this.light ? hap.withValue(lighten) : hap, t, cps);
   };
 
   /** Read analysis and return the events that became audible since the last frame. */
