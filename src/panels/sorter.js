@@ -20,7 +20,7 @@ draw((w, h) => {
   if (live[0] < 0 && done && done < ops.length) live = ops[done - 1];
   const bw = w / N, top = 40, sweep = t > 0.94 ? ((t - 0.94) / 0.06) * N : -1;
   v.forEach((x, i) => { const bh = (x / N) * (h - top - 4) * (0.94 + fft(i / N) * 0.06);
-    const col = live.includes(i) || i < sweep ? c.hot : v[i] === i + 1 ? c.light : c.main;
+    const col = live.includes(i) || i < sweep ? c.hot : tone(x / N);
     rect(i * bw, h - 2 - bh, Math.max(0.7, bw * 0.72), bh, col, live.includes(i) || i < sweep ? 1 : 0.85); });
   num(`${Math.round((ops.length ? done / ops.length : 1) * 100)}%`, 0, 22);
   text(`${METHODS[method]}, ${done} swaps`, 0, 34, { size: 8 });

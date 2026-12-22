@@ -15,7 +15,7 @@ draw((w, h, dt) => {
   const cw = w / n, top = 34, split = h * 0.52, gap = (split - top) / ROWS, floor_ = h - 6;
   for (let r = 0; r < ROWS; r++) for (let i = 0; i <= n - (r % 2); i++) disc((i + (r % 2) * 0.5) * cw, top + r * gap, 1, c.grey, 0.55);
   const peak = Math.max(...bins, 1), unit = min(cw * 0.8, (floor_ - split - 6) / peak);
-  bins.forEach((v, i) => { for (let k = 0; k < v; k++) rect(i * cw + cw * 0.14, floor_ - (k + 1) * unit, cw * 0.72, Math.max(0.6, unit * 0.78), v === peak ? c.hot : k === v - 1 ? c.ink : c.main, 0.95); });
+  bins.forEach((v, i) => { for (let k = 0; k < v; k++) rect(i * cw + cw * 0.14, floor_ - (k + 1) * unit, cw * 0.72, Math.max(0.6, unit * 0.78), v === peak ? c.hot : k === v - 1 ? c.ink : tone(i / (n - 1)), 0.95); });
   line(0, floor_ + 2, w, floor_ + 2, 1, c.grey, 0.6);
   balls = balls.filter((b) => {
     b.t += dt * gravity();

@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>Mix check</title>
+<script type="module">
+// Renders one track faster than real time and reports levels.
+// Development only: /tools/bounce.html?track=<id>&cycles=24&seed=7&drift=0.6
+// Add &solo=4 to render one stem alone, by number from 1 to 6.
+import { getAudioContext, setAudioContext, setSuperdoughAudioController, getSuperdoughAudioController, initAudio, superdough } from '@strudel/webaudio';
+import { repl } from '@strudel/core';
+import { transpiler } from '@strudel/transpiler';
+import { Engine, buildMaster, STEMS } from '/src/audio/engine.js';
+import { Evolution } from '/src/evolution.js';
+import { tracks } from '/src/tracks/index.js';
+
+const q = new URLSearchParams(location.search);
+const cycles = Number(q.get('cycles') ?? 24);
+const from = Number(q.get('from') ?? 0);
+const track = tracks.find((t) => t.id === q.get('track'));
+if (!track) {
+  // Without a track, this page is the runner: all tracks, three at a time.
+  const queue = tracks.map((t) => t.id).filter((id) => !q.get('only') || q.get('only').split(',').includes(id));
+  window.results = {};
+  const next = async () => {
+    const id = queue.shift();
+    if (!id) return;
+    const f = document.createElement('iframe');
+    f.src = `?track=${id}&from=${from}&cycles=${cycles}&seed=${q.get("seed") ?? 1}&drift=${q.get("drift") ?? 0}${q.get("solo") ? `&solo=${q.get("solo")}` : ""}`;
+    document.body.append(f);
+    await new Promise((done) => addEventListener('message', function h(e) {
+      if (e.source !== f.contentWindow) return;
+      removeEventListener('message', h);
+      results[id] = e.data.bounce;
+      done();
+    }));
+    f.remove();
+    return next();
+  };
+  await Promise.all([next(), next(), next()]);
+  window.finished = true;
+  await new Promise(() => {});
+}
+const errors = [];
+const onError = console.error;
+console.error = (...a) => { errors.push(a.map((x) => x?.message ?? String(x)).join(' ').slice(0, 160)); onError(...a); };
+document.addEventListener('strudel.log', (e) => { if (/error|not found/i.test(e.detail.message)) errors.push(e.detail.message.slice(0, 160)); });
+
+async function bounce() {
+  const evolution = new Evolution(1);
+  ['petals', 'field_density'].forEach((g) => evolution.declare(g, 0, 1, { value: 0.5 }));
+  const engine = new Engine({ evolution });
+  await engine.ready;
+  getSuperdoughAudioController();
+  engine.endless.reseed(Number(q.get('seed') ?? 1));
+  engine.endless.setDepth(Number(q.get('drift') ?? 0));
+  const r = repl({ ...engine.replOptions(), getTime: () => 0, onSchedule: () => {}, onEvalError: (e) => errors.push(`eval: ${e.message}`) });
+  const pattern = await r.evaluate(track.code, false);
+  if (!pattern) return { id: track.id, errors };
+
+  const { midiOf } = await import('/src/audio/stems.js'); const off = {};
+  for (let c = 0; c < 64; c++) {
+    const hs = pattern.queryArc(c, c + 1).filter((h) => h.whole && midiOf(h.value) !== undefined && h.value.orbit >= 3 && (h.value.gain ?? 1) * (h.value.velocity ?? 1) > .02);
+    for (let i = 0; i < 48; i++) {
+      const t = c + (i + .5) / 48, on = hs.filter((h) => +h.whole.begin <= t && +h.whole.end > t).map((h) => [h.value.orbit, Math.round(midiOf(h.value))]);
+      const pc = new Set(on.filter(([o]) => o === 5 || o === 3).map(([, n]) => n % 12)); if (pc.size < 3) continue;
+      for (const [o, n] of on) if (o === 4 || o === 6) { if (pc.has(n % 12)) continue; const near = [...pc].some((x) => [1, 11].includes((n - x + 120) % 12)); const k = o + (near ? 'semi' : 'color'); off[k] ??= {}; off[k][c + 1] = (off[k][c + 1] ?? 0) + 1; }
+    }
+  }
+  // Lead against lead: long or repeated half steps between two melodies.
+  const clash = {};
+  for (let c = 0; c < 64; c++) {
+    const hs = pattern.queryArc(c, c + 1).filter((h) => h.whole && midiOf(h.value) !== undefined && h.value.orbit === 4 && (h.value.gain ?? 1) * (h.value.velocity ?? 1) > .02);
+    for (let i = 0; i < 48; i++) {
+      const t = c + (i + .5) / 48, ns = [...new Set(hs.filter((h) => +h.whole.begin <= t && +h.whole.end > t).map((h) => Math.round(midiOf(h.value))))];
+      for (const x of ns) for (const y of ns) if (x < y && [1, 11].includes((y - x) % 12)) { const k = `${c + 1}.${i >> 2}`; (clash[k] ??= new Set()).add(x + '-' + y); }
+    }
+  }
+  return { id: track.id, errors, off, clash: Object.fromEntries(Object.entries(clash).map(([k, v]) => [k, [...v].join(' ')])) };
+}
+const result = await bounce().catch((e) => ({ id: track?.id, errors: [...errors, e.stack?.slice(0, 400)] }));
+document.body.textContent = JSON.stringify(result);
+parent.postMessage({ bounce: result }, '*');
+</script>

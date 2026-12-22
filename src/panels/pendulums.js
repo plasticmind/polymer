@@ -8,8 +8,8 @@ draw((w, h) => {
   const span = min(w * 0.26, 90), wide = min(0.8, (w / 2 - span - 6) / (L * sin(reach())));
   path(Array.from({ length: 41 }, (_, i) => [cx + cos((i / 40) * TAU) * span * 1.12, top + sin((i / 40) * TAU) * 7]), 1, c.grey, 0.8);
   const bobs = lengths.map((len, k) => { const an = sin(TAU * t * (24 + k)) * reach(), x0 = cx + (k / (N - 1) - 0.5) * span * 2; return { x0, x: x0 + sin(an) * L * len * wide, y: top + cos(an) * L * len, an, k }; });
-  for (const b of bobs) { line(b.x0, top, b.x, b.y, 1, c.grey, 0.45); for (let g = 1; g < 7; g++) { const q = sin(TAU * (t - g * 0.0012) * (24 + b.k)) * reach(); disc(b.x0 + sin(q) * L * lengths[b.k] * wide, top + cos(q) * L * lengths[b.k], 2, c.main, 0.4 * (1 - g / 7)); } }
-  path(bobs.map((b) => [b.x, b.y]), 1, mix(c.deep, c.hot, near), 0.4 + near * 0.6);
-  for (const b of bobs) disc(b.x, b.y, 2.6 + stems[b.k % 6].level * 2.6, near > 0.05 ? mix(c.ink, c.hot, near) : pick(b.k));
+  for (const b of bobs) { line(b.x0, top, b.x, b.y, 1, c.grey, 0.45); for (let g = 1; g < 7; g++) { const q = sin(TAU * (t - g * 0.0012) * (24 + b.k)) * reach(); disc(b.x0 + sin(q) * L * lengths[b.k] * wide, top + cos(q) * L * lengths[b.k], 2, tone(b.k / (N - 1)), 0.4 * (1 - g / 7)); } }
+  path(bobs.map((b) => [b.x, b.y]), 1, mix(c.grey, c.hot, near), 0.4 + near * 0.6);
+  for (const b of bobs) disc(b.x, b.y, 2.6 + stems[b.k % 6].level * 2.6, near > 0.05 ? mix(c.ink, c.hot, near) : tone(b.k / (N - 1)));
   text(`${(16 - (music.cycle % 16)).toFixed(1)} bars`, w, h - 2, { size: 8, align: 1, color: near > 0.05 ? c.hot : c.grey });
 });

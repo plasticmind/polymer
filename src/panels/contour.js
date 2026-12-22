@@ -21,7 +21,7 @@ draw((w, h, dt) => {
       const r = (1 - t) ** 0.75 * (0.72 + ridge() * (perlin(cos(an) * 1.6 + 5, sin(an) * 1.6 + t * 1.4 + music.cycle * 0.12) * 0.7 + 0.1)) * (0.9 + fft(abs(sin(an / 2))) * 0.2);
       pts.push(P(cos(an) * r, sin(an) * r, t ** 1.35 * height));
     }
-    path(pts, 1.3, i === n - 1 ? c.hot : mix(c.deep, c.light, t), 0.95);
+    path(pts, 1.3, i === n - 1 ? c.hot : tone(t), 0.95);
   }
   const x = sin(music.cycle * PI / 4) * 0.8;
   const plane = [P(x, -1.05, 0), P(x, 1.05, 0), P(x, 1.05, height), P(x, -1.05, height)];

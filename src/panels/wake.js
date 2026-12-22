@@ -19,7 +19,7 @@ vec4 pixel(vec2 p) {
   float v = psi * gene_streamlines, w = fwidth(v);
   float ink_ = smoothstep(w * 1.3, w * .2, .5 - abs(fract(v) - .5)) * smoothstep(1.4, .6, w);
   float near = exp(-3. * min(up, down) - 5.), id = floor(v + .5);
-  vec3 col = mix(deep, pool(hash(vec2(id, 7.))), .5);
+  vec3 col = mix(ramp(id / (gene_streamlines * zoom) + .5), light, .25); // each line of smoke takes its place on the gradient
   col = mix(col, light, clamp(near * .9, 0., 1.) * grow);
   col = mix(col, hot, clamp(near * near, 0., 1.) * grow * (.3 + kick * .7));
   vec3 outc = mix(ground, col, ink_ * (.6 + level * .4));

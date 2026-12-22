@@ -26,7 +26,7 @@ draw((w, h, dt) => {
   for (const m of new Set(music.score.filter((e) => e.note !== undefined).map((e) => Math.round(e.note)))) {
     const p = proj(...city(m));
     if (p[2] < -0.1) continue;
-    disc(p[0], p[1], 2, c.light);
+    disc(p[0], p[1], 2, tone((m - 36) / 60));
     text(noteName(m), p[0] + 5, p[1] + 3, { size: 8 });
   }
   flights.forEach((f, i) => {
@@ -36,6 +36,6 @@ draw((w, h, dt) => {
     const pts = [];
     const end = min(1, f.t * 5);
     for (let k = 0; k <= 18; k++) { const u = (k / 18) * end; pts.push(proj(lerp(A[0], B[0], u), lerp(A[1], B[1], u), 1 + sin(u * PI) * 0.16)); }
-    path(pts, newest ? 2 : 1, newest ? c.hot : c.main, newest ? 1 : 0.15 + 0.5 * (i / flights.length));
+    path(pts, newest ? 2 : 1, newest ? c.hot : tone((f.to - 36) / 60), newest ? 1 : 0.15 + 0.5 * (i / flights.length));
   });
 });

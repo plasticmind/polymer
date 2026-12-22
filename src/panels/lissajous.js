@@ -7,7 +7,7 @@ paint(() => ({ keep: smear(), zoom: 1.004, spin: 0.002 }), (w, h) => {
   for (let i = 0; i < 256; i++) {
     const l = side(0, i / 256), r = side(1, i / 256);
     const q = [w / 2 + (r - l) * s * 1.1, h / 2 - (l + r) * s * 0.5];
-    if (p) line(p[0], p[1], q[0], q[1], 1, mix(c.main, c.ink, min(1, abs(l + r))), 0.55);
+    if (p) line(p[0], p[1], q[0], q[1], 1, tone(abs(l + r) * 1.2), 0.55);
     p = q;
   }
 });

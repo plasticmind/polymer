@@ -14,8 +14,9 @@ draw((w, h) => {
     const e = music.log[n - i];
     const A = put(u, y1), B = put(u, y2);
     if (i % 2 === 0) line(...A, ...B, 1, e?.kind === 'kick' ? c.hot : c.dim, e?.kind === 'kick' ? 0.9 : 0.8);
-    if (p) { line(...p, ...A, front ? 1.6 : 0.8, c.light, front ? 1 : 0.5); line(...q, ...B, front ? 0.8 : 1.6, c.main, front ? 0.5 : 1); }
-    if (i % 2 === 0) { disc(...A, front ? 2.8 : 1.8, e?.rgb ?? c.light); disc(...B, front ? 1.8 : 2.8, c.main); }
+    const [left, right] = [tone(i / n), tone(1 - i / n)]; // the gradient runs one way on the left channel, and the other way on the right
+    if (p) { line(...p, ...A, front ? 1.6 : 0.8, left, front ? 1 : 0.5); line(...q, ...B, front ? 0.8 : 1.6, right, front ? 0.5 : 1); }
+    if (i % 2 === 0) { disc(...A, front ? 2.8 : 1.8, e?.rgb ?? left); disc(...B, front ? 1.8 : 2.8, right); }
     [p, q] = [A, B];
   }
 });

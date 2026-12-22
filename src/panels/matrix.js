@@ -8,6 +8,6 @@ draw((w, h) => {
     let d = 0;
     for (let k = 0; k < 10; k++) d += abs(frames[x][k] - frames[y][k]);
     const v = clamp(1.15 - d / 2.6);
-    if (v > 0.03) rect(ox + x * s, y * s, s - 1, s - 1, x === y ? c.light : v > 0.9 ? c.light : v > 0.5 ? c.main : c.deep, x === y ? 0.5 : v);
+    if (v > 0.03) rect(ox + x * s, y * s, s - 1, s - 1, x === y ? c.light : tone(v), x === y ? 0.5 : v);
   }
 });

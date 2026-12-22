@@ -207,6 +207,7 @@ draw((w, h, dt) => {
 | `texture(amount, size)` | Prints the shapes that follow with worn, grainy ink. Text and thin lines stay crisp. |
 | `perlin(x, y)` | Returns Perlin noise, from about -1 to 1. |
 | `loop(bars, x, y)` | Returns Perlin noise that repeats exactly every `bars` bars. In GLSL, use `loopNoise(p, bars)`. |
+| `tone(t)` | Returns the active gradient's color for a value from 0 to 1, such as a height or a frequency. It never fades into the background. |
 | `vivid(t)` | Returns the active gradient's color at `t`. It wraps around, and it never fades into the background. |
 | `stamp(name, x, y, size, { rot, color, key })` | Draws an SVG by name, or your current drawing when `name` is `null`. `color` can be a function of the part number. |
 | `pack(source, w, h, { count, min, max })` | Fills a letter, a word, or a drawing with circles that don't touch. Returns `[{ x, y, r }]`. |
@@ -223,6 +224,8 @@ Inside a sketch, `a` holds the audio features, `music` holds the clock and event
 - [Switch Angel](https://www.youtube.com/@Switch-Angel), for showing how far live-coded Strudel can go.
 - Future Crew and Purple Motion, for the demoscene sound behind *Speed six*, *Rotozoom*, *Greetings scroller*, and *Soft landing*.
 - Vangelis, for the calm behind *Shallow water*.
+- deadmau5, for the long summer arc behind *Tall grass*.
+- Philip Glass and Jon Hopkins, for the racing patterns in *Perpetual machine*.
 - Joshua Davis (Praystation), for generative design in sync with music, and for HYPE Framework.
 - The [Strudel](https://codeberg.org/uzu/strudel) and [TidalCycles](https://tidalcycles.org) projects.
 

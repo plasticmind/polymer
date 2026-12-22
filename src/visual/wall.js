@@ -662,6 +662,8 @@ export class Wall {
         const apart = Math.abs(gray(col) - gray(wall.pool.groundRgb));
         return apart > 0.22 ? col : mixRgb(col, wall.pool.roles.light, (1 - apart / 0.22) * 0.65);
       },
+      /** The gradient from end to end, for a value from 0 to 1, such as a height or a frequency. */
+      tone: (t) => this.api.vivid(clamp(t) * 0.5),
       gradients: this.gradients,
       swatch: (i) => wall.pool.rgb[i % wall.pool.size],
       pool: this.pool,

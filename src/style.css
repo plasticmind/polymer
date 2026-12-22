@@ -13,6 +13,8 @@
 }
 :root.paper { color-scheme: light; }
 * { box-sizing: border-box; }
+/* A hidden control stays hidden, whatever its layout. */
+[hidden]:not([hidden='until-found']) { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ground); color: var(--ink); font: 400 var(--text)/1.4 var(--mono); }
 #wall { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 

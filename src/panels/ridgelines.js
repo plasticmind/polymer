@@ -14,8 +14,6 @@ draw((w, h) => {
     const v = hist(x, j / n);
     if (v > best) { best = v; bestRow = j; bestX = x; }
   }
-  num(`Peak ${hz(bestX)}`, 34, 22, { color: c.hot });
-  text(`${n} frames, newest at the front`, 34, 34, { size: 8 });
   for (let j = n - 1; j >= 0; j--) {
     const y = top + (n - j) * gap;
     const pts = [];
@@ -25,12 +23,14 @@ draw((w, h) => {
       pts.push([34 + x * W, y - hist(x, j / n) ** 1.6 * env * gap * 5.5 * lift()]);
     }
     area(pts, y + 2, c.ground, 1);
-    path(pts, 1, j === bestRow ? c.hot : c.ink, j === bestRow ? 1 : 0.34 + 0.5 * (1 - j / n));
+    path(pts, 1, j === bestRow ? c.hot : mix(tone(j / (n - 1)), c.ink, 0.2), j === bestRow ? 1 : 0.5 + 0.5 * (1 - j / n));
     if (j % 4 === 0) text(`T-${String(j).padStart(2, '0')}`, 0, y + 3, { size: 8 });
   }
+  num(`Peak ${hz(bestX)}`, 34, 22, { color: c.hot });
+  text(`${n} frames, newest at the front`, 34, 34, { size: 8 });
   if (side) for (let i = 0; i < 44; i++) {
     const v = fft(i / 43);
     const y = top + (i / 44) * (h - top - 10);
-    rect(w - side + 14, y, 1 + v * (side - 16), 2, v > 0.92 ? c.hot : v > 0.6 ? c.light : c.main);
+    rect(w - side + 14, y, 1 + v * (side - 16), 2, v > 0.92 ? c.hot : tone(i / 43));
   }
 });
