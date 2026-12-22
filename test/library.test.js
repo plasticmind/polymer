@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bpmEdit, createLibrary, faderEdit, panelName, readBpm, renamePanel, renameTrack, trackName, trackStyle } from '../src/ui/library.js';
+import { sortTracks } from '../src/ui/kinds.js';
 import { trim } from '../src/visual/tiler.js';
 
 const memory = () => { const m = new Map(); return { get: (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), set: (k, v) => m.set(k, JSON.stringify(v)) }; };
@@ -64,4 +65,14 @@ test('a fader move edits only that stem', () => {
   assert.equal(apply('faders({ kick: .8 })', 'lead', 2), 'faders({ kick: .8, lead: 2 })');
   assert.equal(apply('setcpm(30)\ns("bd")', 'kick', 2), 'setcpm(30)\nfaders({ kick: 2 })\ns("bd")');
   assert.equal(apply('faders({ kick: slider(1) })', 'kick', 2), null);
+});
+
+test('the track menu runs from slow to fast, with yours first and then drafts', () => {
+  const t = (name, bpm, more) => ({ name, bpm, style: 'deep house', ...more });
+  const items = [t('Fast', 140), t('Slow', 66), t('Mid', 126), t('Also mid', 126), t('Mine', 90, { own: true }), t('Draft', 100, { draft: true })];
+  const names = (by) => sortTracks(items, by).filter((g) => g.items.length).map((g) => g.items.map((x) => x.name).join());
+  assert.deepEqual(names('Tempo'), ['Mine', 'Draft', 'Slow', 'Also mid,Mid', 'Fast']);
+  assert.deepEqual(names('Newest'), ['Mine', 'Draft', 'Also mid,Mid,Slow,Fast']);
+  assert.deepEqual(names('Name'), ['Mine', 'Draft', 'Also mid,Fast,Mid,Slow']);
+  assert.equal(sortTracks(items, 'Style').flatMap((g) => g.items).length, items.length);
 });

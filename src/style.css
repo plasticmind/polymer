@@ -172,6 +172,10 @@ body.bare:not(.awake) { cursor: none; }
 .picker { position: fixed; inset: auto; margin: 0; padding: 0; border: 1px solid var(--grey); background: var(--ground); color: var(--ink); overflow: hidden; }
 .picker:popover-open { display: flex; flex-direction: column; }
 .picker input { flex: none; height: 36px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--dim); background: var(--ground); outline-offset: -2px; }
+.picker .sorts { flex: none; display: flex; border-bottom: 1px solid var(--dim); }
+.picker .sorts button { flex: 1; min-width: 0; padding: 0 4px; border: 0; font-size: var(--small); }
+.picker .sorts button + button { border-left: 1px solid var(--dim); }
+.picker .sorts button:focus-visible { outline-offset: -3px; }
 .picker [role='listbox'] { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
 .picker p { flex: none; margin: 0; padding: 6px 12px; border-top: 1px solid var(--dim); color: var(--grey); font-size: var(--small); }
 .picker .title { display: block; padding: 12px 12px 4px; color: var(--light); font-size: var(--small); }

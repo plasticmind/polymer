@@ -18,7 +18,7 @@ import {
   bpmEdit, createLibrary, faderEdit, panelName, readBpm, renamePanel, renameTrack, trackName, trackStyle, trackTempo,
 } from './ui/library.js';
 import { closed, createPicker, groupItems } from './ui/picker.js';
-import { noteOf, PANEL_KINDS, panelKind, TRACK_KINDS, trackKind } from './ui/kinds.js';
+import { noteOf, PANEL_KINDS, panelKind, sortTracks, TRACK_SORTS } from './ui/kinds.js';
 import newTrack from './templates/track.js?raw';
 import newPanel from './templates/panel.js?raw';
 
@@ -257,13 +257,16 @@ function goHome() {
   if (id === current.id && playing === isPlaying() && !going) return listTracks();
   return next(() => { if (!playing) stop(); return loadTrack(id, { play: playing, from: bar }); });
 }
+const drafts = new Set(tracks.filter((t) => t.draft).map((t) => t.id));
+let trackSort = TRACK_SORTS.includes(store.get('sort')) ? store.get('sort') : TRACK_SORTS[0];
 const trackPicker = createPicker($('track'), {
   label: 'Track', within: $('dock'),
   hint: () => (touch.matches ? (home ? `Tap outside to keep this track, or tap ${trackLib.get(home.id)?.name} to go back.` : 'Tap a play button to listen first.')
     : home ? `Press Enter to keep this track, or Esc to go back to ${trackLib.get(home.id)?.name}.` : 'To listen, select a play button or press the Right arrow key.'),
-  groups: () => groupItems(trackLib.items().map((t) => ({
-    ...t, under: sentence(trackStyle(t.code)), tag: [trackStyle(t.code), trackTempo(t.code)].filter(Boolean).join(', '), note: noteOf(t.code, 1),
-  })), TRACK_KINDS, (t) => trackKind(trackStyle(t.code))),
+  groups: () => sortTracks(trackLib.items().map((t) => ({
+    ...t, draft: drafts.has(t.id), style: trackStyle(t.code), bpm: readBpm(t.code) ?? 120, under: sentence(trackStyle(t.code)), tag: [trackStyle(t.code), trackTempo(t.code)].filter(Boolean).join(', '), note: noteOf(t.code, 1),
+  })), trackSort),
+  sorts: { names: TRACK_SORTS, value: () => trackSort, pick: (by) => { trackSort = by; store.set('sort', by); }, says: () => (trackSort === 'Newest' ? 'newest first' : `by ${trackSort.toLowerCase()}`) },
   value: () => home?.id ?? current.id,
   showing: () => current.id,
   listen: { on: () => (isPlaying() ? current.id : null), toggle: listenTo, roaming: () => Boolean(home) },

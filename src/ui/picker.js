@@ -4,6 +4,8 @@
  *
  * groups() returns [{ title, items: [{ id, name, note, tag, art }] }], where art is a CSS background.
  * value() is the option in use, and showing() is the one that the button names, when that can differ.
+ * With `sorts`, a row of buttons changes the order: { names, value(), pick(name), says() }.
+ * says() names the order in the status line, so a screen reader hears each change once.
  * With `listen`, each option gets a play button: { on() returns the id that is playing, toggle(id), roaming() }.
  * While roaming() is true, the arrow keys play each option that they reach.
  */
@@ -13,7 +15,7 @@ const touch = matchMedia('(pointer: coarse)');
 export const closed = { at: 0 };
 
 export function createPicker(button, {
-  label, hint = '', groups, value, showing = value, listen = null, onPick, grid = false, pictures = false, keepOpen = false,
+  label, hint = '', groups, value, showing = value, sorts = null, listen = null, onPick, grid = false, pictures = false, keepOpen = false,
   within = null, width = 420, onActive = () => {}, onFilter = () => {}, onClose = () => {}, stay = () => false,
 }) {
   const key = `picker-${++made}`;
@@ -30,6 +32,21 @@ export function createPicker(button, {
   list.setAttribute('aria-label', label);
   list.tabIndex = -1;
   foot.setAttribute('role', 'status');
+  const order = document.createElement('div');
+  if (sorts) {
+    order.className = 'sorts';
+    order.setAttribute('role', 'group');
+    order.setAttribute('aria-label', `Sort ${plural}`);
+    order.append(...sorts.names.map((name) => Object.assign(document.createElement('button'), {
+      type: 'button', textContent: name,
+      onclick() { sorts.pick(name); build(); filter(); if (!search.value) list.scrollTop = 0; },
+    })));
+    order.onkeydown = (e) => {
+      const leaves = e.key === 'Tab' && !e.shiftKey && e.target === order.lastElementChild;
+      if (e.key === 'Escape' || leaves) { e.preventDefault(); close(); }
+    };
+    search.after(order);
+  }
   document.body.append(pop);
   button.type = 'button';
   button.classList.add('pick');
@@ -45,6 +62,7 @@ export function createPicker(button, {
 
   function build() {
     rows = [];
+    for (const b of order.children) b.setAttribute('aria-pressed', String(b.textContent === sorts.value()));
     list.replaceChildren(...groups().filter((g) => g.items.length).map((g) => {
       const box = document.createElement('div');
       box.setAttribute('role', 'group');
@@ -80,7 +98,7 @@ export function createPicker(button, {
   }
   function say() {
     const left = shown().length;
-    const text = left ? `${left === rows.length ? left : `${left} of ${rows.length}`} ${plural}. ${typeof hint === 'function' ? hint() : hint}` : 'Nothing matches. Try a shorter word.';
+    const text = left ? `${left === rows.length ? left : `${left} of ${rows.length}`} ${plural}${sorts ? `, ${sorts.says()}` : ''}. ${typeof hint === 'function' ? hint() : hint}` : 'Nothing matches. Try a shorter word.';
     if (foot.textContent !== text) foot.textContent = text;
   }
   function refresh() {
@@ -185,7 +203,7 @@ export function createPicker(button, {
       ...(listen && atEnd && { ArrowRight: () => active && listen.toggle(active.id) }),
       Enter: () => active && pick(active.id), Escape: () => close(),
     }[e.key];
-    if (act) { e.preventDefault(); act(); } else if (e.key === 'Tab') close({ how: 'away' });
+    if (act) { e.preventDefault(); act(); } else if (e.key === 'Tab' && !(sorts && !e.shiftKey)) close({ how: 'away' });
   };
   // Pressing an option must not take the focus from the search box.
   pop.onmousedown = (e) => { if (e.target !== search) e.preventDefault(); };

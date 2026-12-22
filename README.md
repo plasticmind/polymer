@@ -33,7 +33,7 @@ The player stays at the top of the dock, whichever tab is open.
 | Do this | To get this |
 | --- | --- |
 | Select the triangle or the square, or press Space | Play or stop the track that the player names. |
-| Open the track menu | Search tracks by name, style, or sound. |
+| Open the track menu | Search tracks by name, style, or sound, and sort them by tempo, age, name, or style. |
 | Select the play button on a track in the menu, or press the Right arrow key | Listen to that track from its first full phrase. The Up and Down arrow keys then play each track that you reach. |
 | Press Enter, or click a track's name | Keep that track. |
 | Press Esc | Go back to the track you had, at the bar where you left it. |

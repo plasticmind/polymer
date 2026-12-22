@@ -23,6 +23,23 @@ const STYLES = [
 export const TRACK_KINDS = [...STYLES.map(([title]) => title), 'More'];
 export const trackKind = (style) => STYLES.find(([, test]) => test.test(style))?.[0] ?? 'More';
 
+const TEMPOS = [['Under 100 bpm', 0], ['100 to 119 bpm', 100], ['120 to 134 bpm', 120], ['135 bpm and up', 135]];
+export const TRACK_SORTS = ['Tempo', 'Newest', 'Name', 'Style'];
+/** Tracks in titled groups, with yours first and then drafts. Each item has { name, own, draft, style, bpm }, and they arrive oldest first. */
+export function sortTracks(items, by) {
+  const rest = items.filter((t) => !t.own && !t.draft);
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const groups = {
+    Newest: () => [{ title: 'Newest first', items: rest.toReversed() }],
+    Name: () => [{ title: 'A to Z', items: rest.toSorted(byName) }],
+    Style: () => TRACK_KINDS.map((title) => ({ title, items: rest.filter((t) => trackKind(t.style) === title) })),
+    Tempo: () => TEMPOS.map(([title, from], i) => ({
+      title, items: rest.filter((t) => t.bpm >= from && t.bpm < (TEMPOS[i + 1]?.[1] ?? Infinity)).sort((a, b) => a.bpm - b.bpm || byName(a, b)),
+    })),
+  };
+  return [{ title: 'Yours', items: items.filter((t) => t.own) }, { title: 'In progress', items: items.filter((t) => t.draft && !t.own) }, ...(groups[by] ?? groups.Tempo)()];
+}
+
 /** What the comment at the top of the code says, from line `from` on. */
 export function noteOf(code, from = 0) {
   const lines = code.split('\n');
