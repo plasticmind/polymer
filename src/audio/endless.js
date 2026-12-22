@@ -19,7 +19,7 @@ const ORDERS = [[0, 2, 1, 3], [0, 0, 2, 3], [0, 1, 0, 3], [0, 2, 2, 3], [0, 1, 1
 const RHYTHMS = [[0, 24], [12, 36], [0, 18, 36], [6, 18, 30, 42], [12, 24, 36]];
 const SECTION = 6; // phrases. Each section has room for one bridge.
 const DEFAULTS = {
-  harmony: 1, notes: 1, thin: 1,
+  harmony: 1, notes: 1, thin: 1, rest: 1,
   space: 1, echo: 1, filter: 1, chorus: 1, counter: 1, bridge: 1,
   kick: 1, drums: 1, bass: 1, lead: 1, pads: 1, fx: 1,
 };
@@ -138,7 +138,7 @@ export class Endless {
         plan.bridge = cycle % PHRASE + 1;
       }
       // One stem can sit out for a phrase, if enough of the others are playing.
-      if (now.size >= 4 && !plan.bridge) {
+      if (settings.rest && now.size >= 4 && !plan.bridge) {
         const before = phrase ? this.group(start - 1).bars[0] : now;
         const [low, stem] = [KICK, DRUMS, LEAD, PADS, FX]
           .filter((s) => now.has(s) && (s !== KICK || (before.has(KICK) && !this.bridge(phrase - 1))) && (settings.thin || (s !== LEAD && s !== FX))) // a kick that has just come back stays

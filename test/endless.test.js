@@ -136,3 +136,12 @@ test('an octave move takes a whole tune with it, and never goes too high', () =>
   }
   assert.ok(moves.up > 3 && moves.down > 3, JSON.stringify(moves));
 });
+
+test('rest: 0 and bridge: 0 keep every part playing', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const e = new Endless(seed, 1);
+    e.next = { rest: 0, bridge: 0 };
+    const p = e.perform(song());
+    for (let bar = 0; bar < 256; bar += 8) assert.equal(new Set(p.queryArc(bar, bar + 8).filter((h) => h.hasOnset()).map((h) => h.value.orbit)).size, 5, `seed ${seed}, bar ${bar}`);
+  }
+});

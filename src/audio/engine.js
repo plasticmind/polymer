@@ -8,8 +8,9 @@ import { transpiler } from '@strudel/transpiler';
 import * as language from './language.js';
 import { Analysis, rms } from './analysis.js';
 import { clamp } from '../rng.js';
-import { registerKit } from './kit.js';
+import { registerAmp, registerKit } from './kit.js';
 import { Endless } from './endless.js';
+import { buildDrumBus, buildMaster, masterSettings } from './master.js';
 import { midiOf, STEMS } from './stems.js';
 
 const {
@@ -47,29 +48,13 @@ export function lighten(value) {
   return v;
 }
 
-/** Glue compressor and soft clipper, shared by live playback and tools/bounce.html. */
-export function buildMaster(ac, input) {
-  const rumble = new BiquadFilterNode(ac, { type: 'highpass', frequency: 24, Q: 0.5 });
-  const trim = new GainNode(ac, { gain: 0.8 });
-  const glue = new DynamicsCompressorNode(ac, { threshold: -14, knee: 10, ratio: 3, attack: 0.012, release: 0.16 });
-  const curve = Float32Array.from({ length: 4097 }, (_, i) => {
-    const x = (i / 2048 - 1) * 2;
-    const a = Math.abs(x);
-    const y = a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36);
-    return Math.sign(x) * y;
-  });
-  const half = new GainNode(ac, { gain: 0.5 });
-  const clip = new WaveShaperNode(ac, { curve, oversample: '4x' });
-  input.connect(rumble).connect(trim).connect(glue).connect(half).connect(clip);
-  return clip;
-}
-
 export class Engine {
   constructor({ evolution }) {
     this.evolution = evolution;
     this.endless = new Endless(evolution.seed);
     this.queue = [];
     this.stems = STEMS.map((name) => ({ name, level: 0, rms: 0, peak: 0.02, muted: false, fader: 1 }));
+    this.mastering = masterSettings();
     this.volume = 0.8;
     this.light = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
     this.log = () => {};
@@ -84,13 +69,14 @@ export class Engine {
     }));
     const scope = {
       gene: language.makeGeneSignal(this.evolution),
-      acid: language.acid, wide: language.wide, gated: language.gated, pump: language.pump, worn: language.worn,
-      faders: language.makeFaders(this),
+      acid: language.acid, wide: language.wide, gated: language.gated, pump: language.pump, worn: language.worn, amped: language.amped, fifths: language.fifths,
+      faders: language.makeFaders(this), master: language.makeMaster(this),
       evolve: language.makeEvolve(this.endless), drift: language.makeDrift(this.endless),
       ink: language.ink,
     };
     await core.evalScope(core, mini, tonal, webaudio, draw, { slider: cm.slider, sliderWithID: cm.sliderWithID }, scope);
     mini.miniAllStrings?.();
+    registerAmp();
     await Promise.all([registerSynthSounds(), registerZZFXSounds?.(), registerKit()]);
     const results = await maps;
     await Promise.allSettled(results.filter((r) => r.value).map((r) => samples(r.value)));
@@ -140,7 +126,10 @@ export class Engine {
     const controller = getSuperdoughAudioController();
     const { destinationGain } = controller.output;
     destinationGain.disconnect();
-    const master = buildMaster(ac, destinationGain);
+    this.stages = [buildMaster(ac, destinationGain), buildDrumBus(ac)];
+    const [{ output: master }, drumBus] = this.stages;
+    controller.output.connectToDestination(drumBus.output, [0, 1]);
+    this.setMaster(this.mastering);
     this.out = new GainNode(ac, { gain: this.volume });
     master.connect(this.out).connect(ac.destination);
 
@@ -174,7 +163,8 @@ export class Engine {
       stem.meter = new AnalyserNode(ac, { fftSize: 512, smoothingTimeConstant: 0 });
       stem.data = new Float32Array(512);
       orbit.output.connect(stem.gain);
-      controller.output.connectToDestination(stem.gain, [0, 1]);
+      if (i < 2) stem.gain.connect(drumBus.input);
+      else controller.output.connectToDestination(stem.gain, [0, 1]);
       stem.gain.connect(stem.meter);
     });
   }
@@ -187,6 +177,12 @@ export class Engine {
   setMuted(i, muted) {
     this.stems[i].muted = muted;
     this.applyFader(this.stems[i]);
+  }
+
+  /** What the track asked for with master(). */
+  setMaster(asked) {
+    this.mastering = masterSettings(asked);
+    for (const stage of this.stages ?? []) stage.set(this.mastering);
   }
 
   setFaders(levels) {

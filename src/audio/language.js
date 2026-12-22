@@ -39,6 +39,18 @@ export const worn = register('worn', (wear, pat) =>
     .vibmod(wear * 0.35)
     .crush(14 - wear * 7));
 
+/**
+ * An overdriven guitar amp. drive 0..1. What follows is the speaker: lpf() after it sets how dark that is.
+ * It works on one note at a time, so use fifths() for a power chord. kit.js holds the amp itself.
+ */
+export const amped = register('amped', (drive, pat) =>
+  pat.withValue((v) => ({ cutoff: 4200, hcutoff: 160, ...v, amped: drive })));
+
+/** A power chord in one sound: a sawtooth and the fifth over it, as overtones of a note an octave down. Through an amp, the two growl together. */
+const FIFTHS = Array.from({ length: 48 }, (_, i) => ((i + 1) % 2 ? 0 : 2 / (i + 1)) + ((i + 1) % 3 ? 0 : 2.6 / (i + 1)));
+export const fifths = register('fifths', (pat) =>
+  pat.sub(note(12)).withValue((v) => ({ ...v, s: 'user', partials: FIFTHS })));
+
 /** Duck other orbits every time this pattern plays. orbits is a list such as "3:4:5". */
 export const pump = register('pump', (orbits, depth, pat) =>
   pat.duckorbit(orbits).duckattack(0.16).duckdepth(depth));
@@ -52,7 +64,7 @@ export function makeGeneSignal(evolution) {
 }
 
 /** evolve({ harmony: 0, notes: .5, lead: .3 }) says how a track may change by itself. 0 holds something still.
- *  Also: notes, thin, space, echo, filter, chorus, counter, bridge, and the name of any stem. */
+ *  Also: notes, thin, rest, space, echo, filter, chorus, counter, bridge, and the name of any stem. */
 export function makeEvolve(endless) {
   return (settings = {}) => {
     endless.next = settings;
@@ -63,6 +75,14 @@ export function makeEvolve(endless) {
 /** drift(16) is a smooth random signal from 0 to 1 that turns about every 16 bars and follows the seed. */
 export function makeDrift(endless) {
   return (bars = 8, voice = 0) => signal((t) => endless.curve(40 + voice, 0, +t / bars) * 0.5 + 0.5);
+}
+
+/** master({ low: 2, air: 3, width: .4, punch: .5, loud: 3 }) finishes the mix. What you leave out stays at 0, which changes nothing. */
+export function makeMaster(engine) {
+  return (settings = {}) => {
+    engine.setMaster(settings);
+    return silence;
+  };
 }
 
 /** faders({ kick: .6, lead: 1.8 }) sets stem levels. Stems you leave out stay at 1. */

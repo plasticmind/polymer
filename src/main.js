@@ -120,7 +120,10 @@ const mirror = new StrudelMirror({
   prebake: () => engine.ready,
   bgFill: false,
   beforeStart: () => engine.start(),
-  beforeEval: () => { if (!/\bfaders\s*\(/.test(mirror.code)) engine.setFaders({}); },
+  beforeEval: () => {
+    if (!/\bfaders\s*\(/.test(mirror.code)) engine.setFaders({});
+    if (!/\bmaster\s*\(/.test(mirror.code)) engine.setMaster();
+  },
   onToggle: (on) => {
     wall.music.playing = on;
     $('play').ariaLabel = on ? 'Stop' : 'Play'; // the style sheet draws the triangle and the square

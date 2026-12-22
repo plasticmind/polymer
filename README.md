@@ -156,11 +156,14 @@ In a panel, `ramp(t)` returns the active gradient's color at `t`, from 0 to 1. I
 | Word | Effect |
 | --- | --- |
 | `faders({ kick: .8, lead: 2 })` | Sets stem levels. A stem that you leave out stays at 1. |
-| `evolve({ harmony: 0, notes: .5, lead: .3 })` | Says how the track may drift. `harmony` (the order of the chords), `notes`, and each stem take 0 (hold still) to 1. So do `space` (reverb), `echo`, `filter`, `chorus`, `counter` (the second voice), and `bridge`. `thin: 0` keeps every note of a running line. |
+| `evolve({ harmony: 0, notes: .5, lead: .3 })` | Says how the track may drift. `harmony` (the order of the chords), `notes`, and each stem take 0 (hold still) to 1. So do `space` (reverb), `echo`, `filter`, `chorus`, `counter` (the second voice), and `bridge`. `thin: 0` keeps every note of a running line. `rest: 0` keeps every part playing. |
 | `drift(16).range(400, 4000)` | A smooth random signal that follows the seed and turns about every 16 bars. |
+| `master({ air: 3, punch: .5 })` | Finishes the mix. `low`, `mud`, `bite`, and `air` raise or lower a range in decibels. `width`, `drive`, and `punch` (the drums) go from 0 to 1. `loud` pushes the mix into a limiter, in decibels. A setting that you leave out changes nothing. |
 | `.pump("3:5", .6)` | Ducks orbits 3 and 5 each time this pattern plays. |
 | `.acid(.7)` | Plays a resonant 303-style voice. |
 | `.wide(.5)` | Plays a detuned saw stack. |
+| `.amped(.7)` | Plays each note through an overdriven guitar amp. Use `.lpf()` to choose how dark the speaker is. |
+| `.fifths()` | Turns each note into a power chord: the note and its fifth in one sound. Use it before `.amped()`. |
 | `.worn(.5)` | Adds tape drift, wobble, and lost bits. Use it after `note()`. |
 | `.gated(.6, 7)` | Chops a held chord into a repeatable rhythm. The second number is the seed. |
 | `.ink(6)` | Chooses the color that an event uses, from 0 to 7. |

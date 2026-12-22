@@ -1,7 +1,7 @@
 // A small drum kit rendered with OfflineAudioContext, so the lab makes sound
 // without a network connection. Use it directly with .bank("kit"), or let it
 // stand in for drum machine banks that failed to download.
-import { registerSound, getAudioContext } from '@strudel/webaudio';
+import { registerSound, registerChainEffect, getAudioContext } from '@strudel/webaudio';
 
 const RATE = 44100;
 
@@ -126,6 +126,22 @@ const recipes = {
 };
 
 let buffers;
+
+// The guitar amp behind .amped(): one soft, lopsided curve per note, shared between notes with the same drive.
+// It is a native node, because a wall of guitars plays far too many notes for an audio worklet each.
+const ampCurves = new Map();
+export function ampCurve(amount) {
+  const key = Math.round(Math.min(Math.max(amount, 0), 1) * 20);
+  if (!ampCurves.has(key)) {
+    const k = Math.exp(1 + key * 0.115), lean = 0.35, rest = Math.tanh(lean), level = 0.6 - 0.0125 * key;
+    ampCurves.set(key, Float32Array.from({ length: 4097 }, (_, i) => (Math.tanh((i / 2048 - 1) * k + lean) - rest) * level));
+  }
+  return ampCurves.get(key);
+}
+
+export function registerAmp() {
+  registerChainEffect('amped', ({ audioContext, fx }) => new WaveShaperNode(audioContext, { curve: ampCurve(Number(fx.amped)), oversample: '2x' }));
+}
 
 export async function registerKit(bank = 'kit') {
   buffers ??= Object.fromEntries(

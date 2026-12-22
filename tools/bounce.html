@@ -7,7 +7,8 @@
 import { getAudioContext, setAudioContext, setSuperdoughAudioController, getSuperdoughAudioController, initAudio, superdough } from '@strudel/webaudio';
 import { repl } from '@strudel/core';
 import { transpiler } from '@strudel/transpiler';
-import { Engine, buildMaster, lighten, STEMS } from '/src/audio/engine.js';
+import { Engine, lighten, STEMS } from '/src/audio/engine.js';
+import { buildDrumBus, buildMaster } from '/src/audio/master.js';
 import { Evolution } from '/src/evolution.js';
 import { tracks } from '/src/tracks/index.js';
 
@@ -67,14 +68,18 @@ async function bounce() {
   destinationGain.disconnect();
   const out = new ChannelMergerNode(ac, { numberOfInputs: 8 });
   const split = new ChannelSplitterNode(ac, { numberOfOutputs: 2 });
-  buildMaster(ac, destinationGain).connect(split);
+  const [master, drumBus] = [buildMaster(ac, destinationGain), buildDrumBus(ac)];
+  for (const stage of [master, drumBus]) stage.set(engine.mastering);
+  controller.output.connectToDestination(drumBus.output, [0, 1]);
+  master.output.connect(split);
   split.connect(out, 0, 0); split.connect(out, 1, 1);
   STEMS.forEach((_, i) => {
     const { output } = controller.getOrbit(i + 1, [0, 1]);
     output.disconnect();
     const fader = new GainNode(ac, { gain: engine.stems[i].fader });
     output.connect(fader);
-    controller.output.connectToDestination(fader, [0, 1]);
+    if (i < 2) fader.connect(drumBus.input);
+    else controller.output.connectToDestination(fader, [0, 1]);
     fader.connect(new GainNode(ac, { channelCount: 1, channelCountMode: 'explicit' })).connect(out, 0, i + 2);
   });
   ac.destination.channelCount = 8;
