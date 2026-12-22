@@ -272,6 +272,17 @@ scripts/deploy-lab.sh
 
 The script builds the lab, adds a download of its source code and Google Analytics for plasticmind.com, and deploys it as a Cloudflare Worker. Your local copy doesn't include analytics. To check the files without publishing them, add `--dry-run`.
 
+### Play counts
+
+On the live lab, the track menu can sort by **Most played**. A track counts one play after 30 seconds of listening, and once in each visit. `worker/index.js` keeps the counts in a Cloudflare D1 database, which stores a track name and a number, and nothing about the listener. Your local copy never sends or loads counts, and your own tracks never leave your browser.
+
+To run counts for your own copy, create a database, put its ID in `wrangler.jsonc`, and create the table:
+
+```sh
+npx wrangler d1 create polymer-plays
+npx wrangler d1 migrations apply polymer-plays --remote
+```
+
 ## License
 
 Strudel uses the AGPL-3.0, so this project does too. If you publish the lab, offer your visitors its source code.

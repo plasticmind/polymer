@@ -24,12 +24,16 @@ export const TRACK_KINDS = [...STYLES.map(([title]) => title), 'More'];
 export const trackKind = (style) => STYLES.find(([, test]) => test.test(style))?.[0] ?? 'More';
 
 const TEMPOS = [['Under 100 bpm', 0], ['100 to 119 bpm', 100], ['120 to 134 bpm', 120], ['135 bpm and up', 135]];
-export const TRACK_SORTS = ['Tempo', 'Newest', 'Name', 'Style'];
-/** Tracks in titled groups, with yours first and then drafts. Each item has { name, own, draft, style, bpm }, and they arrive oldest first. */
+export const TRACK_SORTS = ['Tempo', 'Most played', 'Newest', 'Name', 'Style'];
+/** Tracks in titled groups, with yours first and then drafts. Each item has { name, own, draft, style, bpm, plays }, and they arrive oldest first. */
 export function sortTracks(items, by) {
   const rest = items.filter((t) => !t.own && !t.draft);
   const byName = (a, b) => a.name.localeCompare(b.name);
   const groups = {
+    'Most played': () => [
+      { title: 'Most played', items: rest.filter((t) => t.plays).sort((a, b) => b.plays - a.plays || byName(a, b)) },
+      { title: 'Not played yet', items: rest.filter((t) => !t.plays).sort(byName) },
+    ],
     Newest: () => [{ title: 'Newest first', items: rest.toReversed() }],
     Name: () => [{ title: 'A to Z', items: rest.toSorted(byName) }],
     Style: () => TRACK_KINDS.map((title) => ({ title, items: rest.filter((t) => trackKind(t.style) === title) })),

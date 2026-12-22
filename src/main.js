@@ -18,6 +18,7 @@ import {
   bpmEdit, createLibrary, faderEdit, panelName, readBpm, renamePanel, renameTrack, trackName, trackStyle, trackTempo,
 } from './ui/library.js';
 import { closed, createPicker, groupItems } from './ui/picker.js';
+import { createPlays, playsText } from './ui/plays.js';
 import { noteOf, PANEL_KINDS, panelKind, sortTracks, TRACK_SORTS } from './ui/kinds.js';
 import newTrack from './templates/track.js?raw';
 import newPanel from './templates/panel.js?raw';
@@ -131,7 +132,7 @@ const mirror = new StrudelMirror({
     listTracks();
     lighting = on; // Strudel starts and stops the highlights with the music
     setTimeout(light);
-    if (!on) { engine.queue.length = 0; wall.music.score = []; }
+    if (!on) { engine.queue.length = 0; wall.music.score = []; plays.playing(null); }
     stayAwake();
   },
   onUpdateState: (s) => {
@@ -189,6 +190,7 @@ async function run({ start = false, from = 0 } = {}) {
     if (!pattern) return;
     running = pattern;
     ranCode = code;
+    plays.playing(current.id);
     const bar = from === 'fullest' ? fullestBar(pattern) : Math.floor(from);
     const { missing } = await engine.preload(pattern, 16, bar);
     if (missing.length) status(`These sounds do not exist: ${missing.join(', ')}`, 'error');
@@ -260,16 +262,24 @@ function goHome() {
   if (id === current.id && playing === isPlaying() && !going) return listTracks();
   return next(() => { if (!playing) stop(); return loadTrack(id, { play: playing, from: bar }); });
 }
+// Play counts exist only where worker/index.js runs. The dev server never asks for them, so your own work never counts.
+const plays = createPlays({ url: 'api/plays', ids: tracks.map((t) => t.id) });
+if (!import.meta.env.DEV) plays.load();
 const drafts = new Set(tracks.filter((t) => t.draft).map((t) => t.id));
 let trackSort = TRACK_SORTS.includes(store.get('sort')) ? store.get('sort') : TRACK_SORTS[0];
+const sortNow = () => (trackSort === 'Most played' && !plays.any ? TRACK_SORTS[0] : trackSort);
+const SORT_WORDS = { Newest: 'newest first', 'Most played': 'most played first' };
 const trackPicker = createPicker($('track'), {
   label: 'Track', within: $('dock'),
   hint: () => (touch.matches ? (home ? `Tap outside to keep this track, or tap ${trackLib.get(home.id)?.name} to go back.` : 'Tap a play button to listen first.')
     : home ? `Press Enter to keep this track, or Esc to go back to ${trackLib.get(home.id)?.name}.` : 'To listen, select a play button or press the Right arrow key.'),
   groups: () => sortTracks(trackLib.items().map((t) => ({
-    ...t, draft: drafts.has(t.id), style: trackStyle(t.code), bpm: readBpm(t.code) ?? 120, under: sentence(trackStyle(t.code)), tag: [trackStyle(t.code), trackTempo(t.code)].filter(Boolean).join(', '), note: noteOf(t.code, 1),
-  })), trackSort),
-  sorts: { names: TRACK_SORTS, value: () => trackSort, pick: (by) => { trackSort = by; store.set('sort', by); }, says: () => (trackSort === 'Newest' ? 'newest first' : `by ${trackSort.toLowerCase()}`) },
+    ...t, plays: plays.counts?.[t.id] ?? 0, draft: drafts.has(t.id), style: trackStyle(t.code), bpm: readBpm(t.code) ?? 120, under: sentence(trackStyle(t.code)), tag: [trackStyle(t.code), trackTempo(t.code), sortNow() === 'Most played' && plays.counts[t.id] && playsText(plays.counts[t.id])].filter(Boolean).join(', '), note: noteOf(t.code, 1),
+  })), sortNow()),
+  sorts: {
+    names: TRACK_SORTS, value: sortNow, pick: (by) => { trackSort = by; store.set('sort', by); },
+    says: () => SORT_WORDS[sortNow()] ?? `by ${sortNow().toLowerCase()}`, offers: (by) => by !== 'Most played' || plays.any,
+  },
   value: () => home?.id ?? current.id,
   showing: () => current.id,
   listen: { on: () => (isPlaying() ? current.id : null), toggle: listenTo, roaming: () => Boolean(home) },

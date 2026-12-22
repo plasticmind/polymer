@@ -1,13 +1,23 @@
 // Serves this lab at https://plasticmind.com/labs/polymer/ as a Cloudflare Worker
-// with static assets. Deploy with scripts/deploy-lab.sh, which stages the files
+// with static assets. worker/index.js runs only for the play counts, under api/. Deploy with scripts/deploy-lab.sh, which stages the files
 // in .deploy/labs/polymer/ so their paths match the route.
 {
   "$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
   "name": "polymer",
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.js",
   "assets": {
-    "directory": ".deploy"
+    "directory": ".deploy",
+    "run_worker_first": ["/labs/polymer/api/*"]
   },
+  // One table: a track and its number of plays. To run your own copy, create a database and use its ID here.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "polymer-plays", "database_id": "acdc6e00-ea37-46d2-926e-2de872936a19", "migrations_dir": "worker/migrations" }
+  ],
+  // For each address, in each Cloudflare location. The period is in seconds.
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "5188", "simple": { "limit": 10, "period": 60 } }
+  ],
   "routes": [
     // One wildcard route covers /labs/polymer, /labs/polymer/..., and both with a query string.
     // An exact-path route doesn't match a URL with a query string, such as a shared link with utm tags.

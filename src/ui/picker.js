@@ -4,7 +4,8 @@
  *
  * groups() returns [{ title, items: [{ id, name, note, tag, art }] }], where art is a CSS background.
  * value() is the option in use, and showing() is the one that the button names, when that can differ.
- * With `sorts`, a row of buttons changes the order: { names, value(), pick(name), says() }.
+ * With `sorts`, a row of buttons changes the order: { names, value(), pick(name), says(), offers(name) }.
+ * offers() is optional, and it hides an order that has nothing to go by yet. The last one always shows.
  * says() names the order in the status line, so a screen reader hears each change once.
  * With `listen`, each option gets a play button: { on() returns the id that is playing, toggle(id), roaming() }.
  * While roaming() is true, the arrow keys play each option that they reach.
@@ -62,7 +63,10 @@ export function createPicker(button, {
 
   function build() {
     rows = [];
-    for (const b of order.children) b.setAttribute('aria-pressed', String(b.textContent === sorts.value()));
+    for (const b of order.children) {
+      b.setAttribute('aria-pressed', String(b.textContent === sorts.value()));
+      b.hidden = !(sorts.offers?.(b.textContent) ?? true);
+    }
     list.replaceChildren(...groups().filter((g) => g.items.length).map((g) => {
       const box = document.createElement('div');
       box.setAttribute('role', 'group');

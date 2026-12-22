@@ -173,7 +173,7 @@ body.bare:not(.awake) { cursor: none; }
 .picker:popover-open { display: flex; flex-direction: column; }
 .picker input { flex: none; height: 36px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--dim); background: var(--ground); outline-offset: -2px; }
 .picker .sorts { flex: none; display: flex; border-bottom: 1px solid var(--dim); }
-.picker .sorts button { flex: 1; min-width: 0; padding: 0 4px; border: 0; font-size: var(--small); }
+.picker .sorts button { flex: 1 1 auto; padding: 0 4px; border: 0; font-size: var(--small); }
 .picker .sorts button + button { border-left: 1px solid var(--dim); }
 .picker .sorts button:focus-visible { outline-offset: -3px; }
 .picker [role='listbox'] { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
