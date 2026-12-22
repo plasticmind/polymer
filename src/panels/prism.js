@@ -1,4 +1,4 @@
-// A ghost printed in red, green, and blue. The three prints line up and look white until a hit or a swell knocks them apart, then they close again.
+// A ghost printed in three colors from the theme. The prints line up into one solid ghost until a hit or a swell knocks them apart, then they close again.
 panel('Prism ghost', { sizes: ['4x4', '3x3', '5x4', '4x3', '3x4'] });
 gene('prism_split', 0.3, 2, { value: 1, source: 'energy', amount: 0.3 }); // how far a hit knocks the colors apart
 gene('prism_halo', 0, 1.4, { value: 0.8, source: 'bass', amount: 0.25 }); // how far the sound bends the outer edge
@@ -42,9 +42,13 @@ float print_(vec2 q, float n, float pull, float px) {
 vec4 pixel(vec2 p) {
   float px = 44. / min(u_res.x, u_res.y), pull = force();
   vec2 q = (p - .5) * u_res * px + vec2(0., 3.3);
-  vec3 v = vec3(print_(q, 0., pull, px), print_(q, 1., pull, px), print_(q, 2., pull, px));
-  // Light adds up on a dark wall, and ink takes light away on a pale one.
-  float pale = step(.35, dot(ground, vec3(.3, .59, .11)));
-  return vec4(mix(ground + v * (1. - ground), ground * (1. - v), pale), 1.);
+  float v[3] = float[3](print_(q, 0., pull, px), print_(q, 1., pull, px), print_(q, 2., pull, px));
+  // Sort the prints by how much of this pixel each one covers. Equal prints leave no color at the edge.
+  int most = v[0] >= v[1] ? (v[0] >= v[2] ? 0 : 2) : (v[1] >= v[2] ? 1 : 2);
+  int least = v[2] <= v[1] ? (v[2] <= v[0] ? 2 : 0) : (v[1] <= v[0] ? 1 : 0), middle = 3 - most - least;
+  vec3 one = u_prints[most], other = u_prints[middle];
+  // Two prints mix like light on a dark wall and like ink on a pale one. All three together are solid.
+  vec3 two = dot(ground, vec3(.3, .59, .11)) > .35 ? one * other : 1. - (1. - one) * (1. - other);
+  return vec4(ground * (1. - v[most]) + one * (v[most] - v[middle]) + two * (v[middle] - v[least]) + ink * v[least], 1.);
 }`);
 draw((w, h) => { num(`${Math.round(a.energy * 100)}%`, 0, 22); text('energy', 0, 34, { size: 8 }); });

@@ -127,6 +127,7 @@ In a panel, `ramp(t)` returns the active gradient's color at `t`, from 0 to 1. I
 | `perlinFbm(p)` | Four layers of Perlin noise, for clouds, land, and marbling |
 | `pingpong(t)` | Back and forth between 0 and 1, so a gradient repeats without a seam |
 | `stem(i)` | Level of a stem, from 0 to 1 |
+| `u_prints[i]` | Three theme colors that stand well apart, for a picture that prints in layers |
 
 ## How sound becomes picture
 

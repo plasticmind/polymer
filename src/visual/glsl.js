@@ -18,7 +18,7 @@ vec4 svgNoise(vec2 px){ return texture(u_noise, px / ${NOISE_TILE}.); }
 in vec2 uv; out vec4 o;
 uniform vec2 u_res; uniform float time, cycle, beat, sub, bass, mid, high, level, energy, kick, snare, hat, u_row;
 uniform vec3 deep, main_, light, dim, grey, ink, hot, warm, ground;
-uniform vec3 u_colors[8]; uniform float u_odds[8];
+uniform vec3 u_prints[3], u_colors[8]; uniform float u_odds[8];
 uniform sampler2D u_spectrum, u_waveform, u_ramps; uniform float u_count, u_lab, u_stems[6];
 /** Spectrum at x (0 low, 1 high), and how it was \`ago\` (0 now, 1 oldest). */
 float fft(float x){ return texture(u_spectrum, vec2(x, (u_row + .5) / 256.)).r; }

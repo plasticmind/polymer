@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ColorPool, contrast, luminance } from '../src/color.js';
-import { fromLink, gradients, imageStops, pack, paletteFrom, rampBytes, sample, toLch, unpack } from '../src/gradients.js';
+import { ColorPool, contrast, luminance, palettes } from '../src/color.js';
+import { fromLink, gradients, imageStops, pack, paletteFrom, printsFrom, rampBytes, sample, toLch, unpack } from '../src/gradients.js';
 
 test('every gradient makes a palette you can read', () => {
   assert.equal(gradients.length, 49);
@@ -40,4 +40,14 @@ test('a photo becomes a gradient of its main colors, and small vivid areas count
   assert.ok(near(20, 30, 60) && near(210, 200, 190) && near(240, 60, 20));
   assert.equal(pack(unpack(pack(stops))), pack(stops));
   assert.ok(unpack(pack(imageStops(new Uint8Array(300)))), 'one flat color still makes a gradient');
+});
+
+test('every theme has three prints that stay apart from each other and the background', () => {
+  const lab = (rgb) => { const { l, c, h } = toLch(rgb); return [l, c * Math.cos(h), c * Math.sin(h)]; };
+  const gap = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
+  for (const p of [...palettes, ...gradients.map((g) => paletteFrom(g.name, g.stops))]) {
+    const pool = new ColorPool(p), [a, b, c] = printsFrom(pool);
+    const least = Math.min(gap(a, b), gap(b, c), gap(a, c), ...[a, b, c].map((x) => gap(x, pool.groundRgb)));
+    assert.ok(least > 0.1, `${p.name} ${least.toFixed(3)}`);
+  }
 });

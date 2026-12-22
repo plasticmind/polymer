@@ -2,6 +2,7 @@ import { clamp, gaussian, hash1, lerp, mulberry32, perlin } from '../rng.js';
 import { BANDS, bandFrequency } from '../audio/analysis.js';
 import { fill, findSpot, parseSize, trim } from './tiler.js';
 import { mixRgb, ROLES } from '../color.js';
+import { printsFrom } from '../gradients.js';
 import { loopNoise, polar, Springs } from './shapes.js';
 import { STEM_ROLES, STEMS } from '../audio/engine.js';
 
@@ -567,8 +568,14 @@ export class Wall {
     pool.rgb.forEach((c, i) => colors.set(c, i * 3));
     odds.set(pool.cumulative);
     colors.stride = 3;
+    const theme = [pool.ground, ...pool.hex].join();
+    if (theme !== this.theme) {
+      this.theme = theme;
+      this.prints = Float32Array.from(printsFrom(pool).flat());
+      this.prints.stride = 3;
+    }
     return {
-      ...roles, main_: main, ground: pool.groundRgb, u_count: this.gradients.list.length, u_lab: pool.stops ? 1 : 0, u_stems: Float32Array.from(this.engine.stems, (s) => s.level), u_colors: colors, u_odds: odds, u_row: this.row, time: this.time,
+      ...roles, main_: main, ground: pool.groundRgb, u_count: this.gradients.list.length, u_lab: pool.stops ? 1 : 0, u_stems: Float32Array.from(this.engine.stems, (s) => s.level), u_colors: colors, u_prints: this.prints, u_odds: odds, u_row: this.row, time: this.time,
       cycle: music.cycle, beat: music.beat, sub: audio.sub, bass: audio.bass, mid: audio.mid, high: audio.high,
       level: audio.level, energy: audio.energy, kick: audio.kick, snare: audio.snare, hat: audio.hat,
     };

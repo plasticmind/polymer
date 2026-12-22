@@ -190,6 +190,30 @@ export function paletteFrom(name, stops) {
   return { name, ground: toHex({ l: 0.165, c: Math.min(0.022, dark.c * 0.4), h: dark.h }), ink: roles[5], colors: roles.map((hex, i) => [hex, odds[i]]), stops };
 }
 
+const lab = (rgb) => { const { l, c, h } = toLch(rgb); return [l, c * Math.cos(h), c * Math.sin(h)]; };
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const PRIMARIES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(lab);
+
+/**
+ * Three of the theme's own colors, for pictures that print in three layers. They stand as far as possible from
+ * each other, the background, and the text color, and come in the order that best matches red, green, and blue.
+ */
+export function printsFrom(pool) {
+  const roles = ['main', 'light', 'hot', 'warm', 'deep'].map((r) => pool.roles[r]);
+  const ramp = pool.stops ? Array.from({ length: 11 }, (_, i) => sample(pool.stops, i / 10)) : [];
+  const all = [...roles, ...ramp].map((rgb) => ({ rgb, at: lab(rgb) }));
+  const [ground, ink] = [lab(pool.groundRgb), lab(pool.inkRgb)];
+  for (const x of all) x.clear = Math.min(gap(x.at, ground) * 0.8, gap(x.at, ink)); // light on dark needs less room to show
+  let [top, chosen] = [-1, null];
+  all.forEach((a, i) => all.slice(i + 1).forEach((b, j) => all.slice(i + j + 2).forEach((c) => {
+    const score = Math.min(gap(a.at, b.at), gap(b.at, c.at), gap(a.at, c.at), a.clear, b.clear, c.clear);
+    if (score > top) [top, chosen] = [score, [a, b, c]];
+  })));
+  const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  const miss = (o) => o.reduce((sum, k, i) => sum + gap(chosen[k].at, PRIMARIES[i]), 0);
+  return best(orders, (o) => -miss(o)).map((k) => chosen[k].rgb);
+}
+
 /** A gradient for a palette that did not come from one. */
 export const rampFor = (pool) => pool.stops ?? ['deep', 'main', 'light', 'warm', 'hot'].map((r, i) => ({ rgb: pool.roles[r], at: i / 4 }));
 
