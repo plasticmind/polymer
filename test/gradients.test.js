@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ColorPool, contrast, luminance, palettes } from '../src/color.js';
+import { defaultGradients, encodeLink, GRADIENT_NAMES } from '@plasticmind/gradient-lab';
 import { fromLink, gradients, imageStops, pack, paletteFrom, printsFrom, rampBytes, sample, toLch, unpack } from '../src/gradients.js';
 
 test('every gradient makes a palette you can read', () => {
@@ -30,6 +31,26 @@ test('reads gradients from a Gradient Lab link, and ignores anything else', () =
   const link = (data) => `https://plasticmind.com/labs/gradient-lab/#v1-${btoa(JSON.stringify(data)).replace(/=+$/, '').replace(/\+/g, '-a').replace(/\//g, '-b')}`;
   assert.deepEqual(fromLink(link({ s: [], t: [], g: [gradients[3].packed, 'nope', 7], m: '0' })), [gradients[3].packed]);
   for (const bad of ['', 'hello', 'https://example.com/#v1-zzzz', link({ g: 'x' }), link(null)]) assert.deepEqual(fromLink(bad), []);
+});
+
+test('opens links that Gradient Lab saved before it became a package', () => {
+  // Two of the package's fixtures: its defaults, and a Surprise me roll with four gradients.
+  const saved = {
+    'v1-eyJzIjpbImJsZWVkIiwiZG93biIsIiNmMmVmZTkiLDUsIm9uZSIsMCwwLDMsMTAwLDEwLDcsIm5vcm1hbCIsIndyYXAiLCJyb3VuZCIsMywic3F1YXJlIl0sInQiOls0MCwwLjQsMC44NSwwLjMsNCwic3JnYiIsMCwibm9uZSIsMywwLjQ1LCIjZmZmZmZmIiwibm9ybWFsIiw0NV0sImciOlsiZTlhNmM0MDAzZmFlOWEwbTFkODZiODFjM2IyZjdhMjAyYTFhMWEycyJdLCJtIjoiMCIsInAiOlsibGFiIiwxLDEwMCwwLDYsMCwxOSw4OCwwLC00LDBdfQ':
+      ['Coney Island Dusk'],
+    'v1-eyJzIjpbInBpbGxzIiwiZG93biIsIiMxYTFhMWEiLDQsInJhbmQiLDM1LDAsMywxMDAsOSw3MzMwNywibm9ybWFsIiwid3JhcCIsInJvdW5kIiw0LCJzcXVhcmUiXSwidCI6WzAsMC4wNiwwLjg1LDAsMzE1LCJzcmdiIiwwLCJkb3RzIiwyLDAuNjQsIiMyYTBhMTQiLCJtdWx0aXBseSIsMTVdLCJnIjpbIjJhMGExNDAwMmEwYTE0MHVmZmYwYzgxNmZmYjgzZDFvZmY3YTJlMnMiLCJmZjdhMmUwMGZmYjgzZDBrZmZmMGM4MTRmOWE5ZDIxb2ZmNGZiMDI4MmEwYTE0MnMiLCIyYTBhMTQwMGY1M2IzNjE5ZmY0ZmIwMjNmOWE5ZDIycyIsIjJhMGExNDAwMWY2YjM2MHoyZGI4M2Exb2ZmZjBjODJkZjlhOWQyMnMiXSwibSI6IjAxMjMiLCJwIjpbImxhYiIsMSwxMDAsMCw2LDAsMTksODgsMCwtNCwwXX0':
+      ['Chocolate Egg Cream', 'Sunset Park', 'Botanic Garden Cherry', 'Magnolia at Green-Wood'],
+  };
+  const named = (packed) => gradients.find((g) => g.packed === packed)?.name;
+  for (const [hash, names] of Object.entries(saved)) {
+    assert.deepEqual(fromLink(`Look: https://plasticmind.com/labs/gradient-lab/#${hash}\n`).map(named), names);
+  }
+  const colors = defaultGradients().slice(20, 34);
+  assert.deepEqual(fromLink(`#${encodeLink({ colors })}`), gradients.slice(20, 32).map((g) => g.packed), 'twelve at most');
+});
+
+test('the library is Gradient Lab\'s, in its order', () => {
+  assert.deepEqual(gradients.map((g) => g.name), GRADIENT_NAMES);
 });
 
 test('a photo becomes a gradient of its main colors, and small vivid areas count', () => {
