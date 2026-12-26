@@ -1,0 +1,33 @@
+{
+ "desktop-palettes": {
+  "whole": {
+   "differ": 349474,
+   "of": 1024000
+  },
+  "menu": {
+   "differ": 0,
+   "of": 359090
+  }
+ },
+ "phone-palettes": {
+  "whole": {
+   "differ": 6035,
+   "of": 329160
+  },
+  "menu": null
+ },
+ "desktop-wall": {
+  "whole": {
+   "differ": 460003,
+   "of": 1024000
+  },
+  "menu": null
+ },
+ "phone-wall": {
+  "whole": {
+   "differ": 189485,
+   "of": 329160
+  },
+  "menu": null
+ }
+}
