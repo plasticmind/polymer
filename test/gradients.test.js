@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { ColorPool, contrast, luminance, palettes } from '../src/color.js';
 import { defaultGradients, encodeLink, GRADIENT_NAMES } from '@plasticmind/gradient-lab';
 import { fromLink, gradients, imageStops, pack, paletteFrom, printsFrom, rampBytes, sample, toLch, unpack } from '../src/gradients.js';
+import { RAMP_ROWS } from '../src/visual/glsl.js';
 
 test('every gradient makes a palette you can read', () => {
-  assert.equal(gradients.length, 49);
+  assert.ok(gradients.length >= 49);
   for (const g of gradients) {
     const p = paletteFrom(g.name, g.stops);
     const hex = p.colors.map((c) => c[0]);
@@ -51,6 +52,10 @@ test('opens links that Gradient Lab saved before it became a package', () => {
 
 test('the library is Gradient Lab\'s, in its order', () => {
   assert.deepEqual(gradients.map((g) => g.name), GRADIENT_NAMES);
+});
+
+test('the library leaves room in the ramp texture for a linked piece and the active gradient', () => {
+  assert.ok(gradients.length + 12 < RAMP_ROWS, `${gradients.length} gradients: raise RAMP_ROWS in src/visual/glsl.js`);
 });
 
 test('a photo becomes a gradient of its main colors, and small vivid areas count', () => {

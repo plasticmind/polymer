@@ -21,6 +21,9 @@ stage_dir="$root/.deploy"
 dest="$stage_dir/labs/$slug"
 
 stage() {
+  # Take the newest Gradient Lab release, so its new gradients arrive with each deploy. The tests stop one that breaks Polymer.
+  npm update @plasticmind/gradient-lab --no-audit --no-fund
+  npm test --silent
   node scripts/list-tracks.js # the tracks whose plays count
   npm run build --silent
   cp dist/index.html dist/icon.svg LICENSE "$dest/"
@@ -100,6 +103,10 @@ if [[ -n "$unsafe" ]]; then
   echo "Error: these staged files shouldn't be published:" >&2
   echo "$unsafe" >&2
   exit 1
+fi
+
+if ! git -C "$root" diff --quiet -- package-lock.json; then
+  echo "Gradient Lab has a new release. Commit package-lock.json to keep it." >&2
 fi
 
 echo "Staged $(find "$dest" -type f | wc -l | tr -d ' ') files ($(du -sh "$dest" | cut -f1)) in .deploy/labs/$slug/:"
