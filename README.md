@@ -122,8 +122,9 @@ To use your own, drop files anywhere on the page. You can also open the Artwork 
 
 ### Gradients and grain
 
-The Palette menu shows the colors of nine palettes and the 49 gradients from [Gradient Lab](https://plasticmind.com/labs/gradient-lab/).
+The Palette menu shows the colors of nine palettes and every gradient from [Gradient Lab](https://plasticmind.com/labs/gradient-lab/).
 When you pick a gradient, its colors fill all eight color roles, so every panel changes.
+The gradients and the link format come from the [`@plasticmind/gradient-lab`](https://www.npmjs.com/package/@plasticmind/gradient-lab) package. Each deploy takes its newest release, so new gradients arrive without a change here.
 
 - **Click a swatch** on the Gradient lab panel to use that gradient.
 - **Paste a Gradient Lab link** anywhere outside the editor to add its gradients. They stay in this browser.

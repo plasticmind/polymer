@@ -1,73 +1,16 @@
+import { decodeLink, defaultGradients, GRADIENT_NAMES, packStops, unpackStops } from '@plasticmind/gradient-lab';
 import { hexToRgb, linear, mixRgb, rgbLuminance, rgbToHex } from './color.js';
 import { clamp, weighted } from './rng.js';
 import { RAMP_ROWS } from './visual/glsl.js';
 
-/**
- * The Gradient Lab library (plasticmind.com/labs/gradient-lab). Each gradient is
- * packed the way that lab packs its links: six hex digits, then the position in
- * two base-36 digits, for each color stop.
- */
-const LIBRARY = [
-  ["Coney Island Dusk", 'e9a6c4003fae9a0m1d86b81c3b2f7a202a1a1a2s'],
-  ["Montauk Midnight", 'f6b8e000b79cf00f1a2fe6121a1f5c1o2a1712280704182s'],
-  ["Hudson Sunrise", '6e0f05007a12060cf04a0a0sff9a1a14e3c9cc1j9fbdf0231f3fa82s'],
-  ["Bodega Neon", 'c070f5008a84100s0000001c0000001h1f5cf01w8f8ff52df0b0c02s'],
-  ["Rockaway Sunset", '8ec5ee00e6a0c00aff7a0a0uff4a0a1tc8140a2s'],
-  ["Finger Lakes Peach", 'f5a0f000f5a0c80uf59a801eff8c141tf0c8142s'],
-  ["Gowanus", '2a78b0000000000p0000000z5a30201j8aa81e28c8cff52s'],
-  ["Taxi at Midnight", 'f0d80a00ff7a0a0k5a100510000000180000001g2a14d81t2a50f0288eb0f52s'],
-  ["Saranac Campfire", 'ff4a0a00f08a280md8a830121f50f51o0a0a502d05030f2s'],
-  ["Brownstone at Dawn", '000000004a0f7a0sc05a141jb08878238eb8d82s'],
-  ["Manhattanhenge", '2a6ab000c81ea00if03a2812ff8a281ef0b8a01wdcdcf52ee4e4f82s'],
-  ["Lake Effect", '1f96d8004a5a600p3a1a051o6a5a682d7a78902s'],
-  ["Staten Island Ferry", '0f3a80001f5ec80u3f8ac81j7f9ab823f08a6a2s'],
-  ["Central Park After Dark", '000000000a14500k0f5a50190f8a281q8a8a282af080602s'],
-  ["Brooklyn Bridge Dawn", '0a0f14003a4a6a0p6a8ab819f0a0601wf08a402s'],
-  ["East River Midnight", '000005000a0540140f2a5a232a4a6a2s'],
-  ["Radio City", '000000005a14080md83a0a1eff8a0a23f0a0b02ic8a0f02s'],
-  ["Buffalo Steel", 'd0d0d8007ab0f00f2a60a80z2a0f051eb85a1426e0c8c02s'],
-  ["Niagara", '000008000a0a600i1428d80z2a70e81j3ac0e823b0e8d02s'],
-  ["Jones Beach", 'e0b0d000f078500me8b0301ec8b8501w28b8e82s'],
-  ["State Fair Cotton Candy", 'd8d0e800f050f50pf0607a1ef05a0a1tf8c8a02if5d0b82s'],
-  ["Harlem Nocturne", 'ffb05000f08a400pb04a501c6a0a6a1t3a0a402a1f0a282s'],
-  ["High Line Twilight", '2a3070005a70f00pb0a0f516f0c0e81ef0b0901off6a0a20ff90402df0b8c82ne0b8f02s'],
-  ["Sheep Meadow", 'b0b8f50090c0f00i60e0a01230f0101db0e0601qd8c09020f0b0c02de0b8f52s'],
-  ["Catskill Morning", '0a1a0a007a4a0a0pa06a0a1680c0701q70b8f028c8a8f02s'],
-  ["Lincoln Tunnel", 'a0a0f0001090f50i0a20c8140000001j5a1a051uff6a0a2affa0502s'],
-  ["Village Vanguard", '9080f5005030e00m0000001c0000001ma010c828f0a8e82s'],
-  ["Thousand Islands Dusk", 'e08a80009060a00s1020a01o0a0a302s'],
-  ["Times Square", '1f5fe0008fa6ff0pff4fb01of53b362s'],
-  ["Fire Island", 'f53b3600ff7a2e0zffb83d1tfff0c82s'],
-  ["Botanic Garden Cherry", '2a0a1400f53b3619ff4fb023f9a9d22s'],
-  ["Hudson Valley Orchard", '1f6b36002db83a14ffb83d28fff0c82s'],
-  ["Adirondack Pine", '2db83a001f6b36191e1e1c2s'],
-  ["Pink Moon over Astoria", 'f9a9d200ff4fb00u1f5fe01y2a0a142s'],
-  ["Chocolate Egg Cream", '2a0a14002a0a140ufff0c816ffb83d1off7a2e2s'],
-  ["Shea Stadium", '8fa6ff001f5fe0142a0a141qf53b3628ff7a2e2s'],
-  ["Strawberry Fields", 'fff0c800f9a9d20uff4fb01of53b362s'],
-  ["Cider Donut", 'ffb83d00ff7a2e0uf53b361j2a0a142s'],
-  ["Apollo Marquee", '1f5fe0002a0a140zff4fb01jf9a9d223fff0c82s'],
-  ["Feast of San Gennaro", '1f6b36002a0a140uf53b361offb83d2s'],
-  ["Luna Park", 'ff4fb000f9a9d20k8fa6ff1e1f5fe02s'],
-  ["North Fork Sweet Corn", 'fff0c800ffb83d0p2db83a1o1f6b362s'],
-  ["Roosevelt Island Tram", 'f53b3600ff4fb00z8fa6ff1yfff0c82s'],
-  ["Blue Note", '1e1e1c001f5fe0148fa6ff1yf9a9d22s'],
-  ["Sunset Park", 'ff7a2e00ffb83d0kfff0c814f9a9d21off4fb0282a0a142s'],
-  ["Magnolia at Green-Wood", '2a0a14001f6b360z2db83a1offf0c82df9a9d22s'],
-  ["Chautauqua Sunset", 'f9a9d200fff0c80kffb83d19f53b36232a0a142s'],
-  ["MetroCard", '1f5fe000ff4fb01effb83d2s'],
-  ["Nor'easter", 'ffffff00e8f3f818cac7bf2s'],
-];
+// Gradient Lab (plasticmind.com/labs/gradient-lab) writes a stop as { c: '#rrggbb', p: 0 to 100 }.
+// Polymer keeps { rgb: [r, g, b] from 0 to 1, at: 0 to 1 }, sorted by position, which is what the renderer wants.
 
-export function unpack(packed) {
-  if (typeof packed !== 'string' || !/^([0-9a-f]{6}[0-9a-z]{2}){2,24}$/i.test(packed)) return null;
-  return packed.match(/.{8}/g)
-    .map((x) => ({ rgb: hexToRgb(`#${x.slice(0, 6)}`), at: Math.min(100, parseInt(x.slice(6), 36)) / 100 }))
-    .sort((a, b) => a.at - b.at);
-}
+/** Stops from Gradient Lab's packed form: six hex digits, then the position in two base-36 digits, per stop. */
+export const unpack = (packed) => unpackStops(packed)?.map(({ c, p }) => ({ rgb: hexToRgb(c), at: p / 100 })).sort((a, b) => a.at - b.at) ?? null;
 
 /** The opposite of unpack. */
-export const pack = (stops) => stops.map(({ rgb, at }) => rgbToHex(rgb).slice(1) + Math.round(at * 100).toString(36).padStart(2, '0')).join('');
+export const pack = (stops) => packStops(stops.map(({ rgb, at }) => ({ c: rgbToHex(rgb), p: at * 100 })));
 
 /**
  * A gradient from the main colors of a picture, dark to light. `bytes` holds
@@ -109,16 +52,11 @@ export function imageStops(bytes, count = 6) {
   return colors.map((rgb, i) => ({ rgb, at: i / (colors.length - 1) }));
 }
 
-/** The gradients inside a Gradient Lab link. Returns packed strings, or none when the text is not such a link. */
+/** The gradients inside a Gradient Lab link, the first 12 at most. Returns packed strings, or none when the text does not end in such a link. */
 export function fromLink(text) {
-  const code = /#(v1-[A-Za-z0-9-]+)\s*$/.exec(text)?.[1];
-  if (!code || code.length > 20000) return [];
-  try {
-    const data = JSON.parse(atob(code.slice(3).replace(/-a/g, '+').replace(/-b/g, '/')));
-    return (Array.isArray(data?.g) ? data.g : []).filter(unpack).slice(0, 12).map((g) => g.toLowerCase());
-  } catch {
-    return [];
-  }
+  const hash = /#(v1-[A-Za-z0-9-]+)\s*$/.exec(text)?.[1];
+  if (!hash || hash.length > 20000) return [];
+  return (decodeLink(hash)?.gradients ?? []).slice(0, 12).map(packStops);
 }
 
 /** Color at t, from 0 to 1. */
@@ -217,7 +155,10 @@ export function printsFrom(pool) {
 /** A gradient for a palette that did not come from one. */
 export const rampFor = (pool) => pool.stops ?? ['deep', 'main', 'light', 'warm', 'hot'].map((r, i) => ({ rgb: pool.roles[r], at: i / 4 }));
 
-export const gradients = LIBRARY.map(([name, packed]) => ({ name, packed, stops: unpack(packed) }));
+export const gradients = defaultGradients().map((stops, i) => {
+  const packed = packStops(stops);
+  return { name: GRADIENT_NAMES[i], packed, stops: unpack(packed) };
+});
 
 /** How lively a gradient is, for weighted random picks. */
 export const punch = ({ stops }) => {
